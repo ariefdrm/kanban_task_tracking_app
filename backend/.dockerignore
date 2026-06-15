@@ -17,6 +17,8 @@ src/generated/
 
 # Tests
 test/
+src/test/
+**/*.spec.ts
 
 # Git
 .git/
