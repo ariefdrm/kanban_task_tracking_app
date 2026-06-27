@@ -1,0 +1,70 @@
+@startuml fig_4_5c_activity_task_delete
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|Pengguna|
+start
+:Membuka kartu tugas\n(mode edit);
+:Menekan tombol "Hapus";
+:Mengonfirmasi penghapusan;
+
+|#F0F8FF|Frontend (Nuxt)|
+:Mengirim permintaan\npenghapusan tugas;
+
+|#FFF5EE|Backend (TaskController)|
+:Memeriksa otorisasi pengguna;
+
+if (Sudah login?) then (tidak)
+  :Menolak permintaan;
+  detach
+else (ya)
+endif
+
+|#FFF0F5|Backend (TaskService)|
+:Memeriksa tugas & kepemilikan;
+
+if (Tugas ditemukan & milik\npengguna?) then (tidak)
+  |#FFF5EE|Backend (TaskController)|
+  :Mengirim pesan\n"Tidak berhak / tidak ditemukan";
+  |#FAFAFA|Pengguna|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+|#FFF0F5|Backend (TaskService)|
+:Menghapus tugas;
+:Merapatkan urutan tugas lain\ndi kolom yang sama;
+:Mencatat aktivitas\n"Tugas dihapus";
+
+|#FFF5EE|Backend (TaskController)|
+:Mengirim konfirmasi\ntugas berhasil dihapus;
+
+|#F0F8FF|Frontend (Nuxt)|
+:Menghapus kartu tugas\ndari Kanban Board;
+
+|#FAFAFA|Pengguna|
+:Tugas hilang dari kolom;
+stop
+
+@enduml

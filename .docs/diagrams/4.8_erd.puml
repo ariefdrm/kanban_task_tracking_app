@@ -1,0 +1,109 @@
+@startuml fig_4_8_erd
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 14
+skinparam padding 2
+skinparam roundCorner 4
+skinparam minClassWidth 0
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+  HeaderBackgroundColor #DDDDDD
+}
+
+!define table(x) entity x << (T,#FFE4B5) table >>
+!define pk(x) <b><color:#B22222>x</color></b>
+!define fk(x) <i><color:#000080>x</color></i>
+!define uq(x) <u>x</u>
+
+table( users ) {
+  pk( id ) : UUID
+  --
+  uq( email ) : VARCHAR
+  password : VARCHAR <<nullable>>
+  name : VARCHAR <<nullable>>
+  provider : VARCHAR <<default 'local'>>
+  uq( google_id ) : VARCHAR <<nullable>>
+  avatar_url : VARCHAR <<nullable>>
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+table( refresh_tokens ) {
+  pk( id ) : UUID
+  --
+  uq( token ) : VARCHAR
+  fk( user_id ) : UUID <<NOT NULL>>
+  ip : VARCHAR
+  device : VARCHAR
+  created_at : TIMESTAMP
+  expires_at : TIMESTAMP <<INDEX>>
+  revoked : BOOLEAN <<default false>>
+}
+
+table( boards ) {
+  pk( id ) : UUID
+  --
+  name : VARCHAR
+  fk( user_id ) : UUID <<INDEX>>
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+table( columns ) {
+  pk( id ) : UUID
+  --
+  name : VARCHAR
+  position : INTEGER
+  type : ColumnType <<default 'TODO'>>
+  fk( board_id ) : UUID <<INDEX>>
+}
+
+table( tasks ) {
+  pk( id ) : UUID
+  --
+  title : VARCHAR
+  description : TEXT <<nullable>>
+  priority : TaskPriority <<default 'MEDIUM'>>
+  base_priority : TaskPriority <<default 'MEDIUM'>>
+  position : INTEGER
+  due_date : TIMESTAMP <<nullable, INDEX>>
+  fk( column_id ) : UUID <<INDEX>>
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+table( activities ) {
+  pk( id ) : UUID
+  --
+  action : ActivityAction
+  metadata : JSONB <<nullable>>
+  fk( board_id ) : UUID <<INDEX>>
+  fk( task_id ) : UUID <<nullable, INDEX>>
+  created_at : TIMESTAMP
+}
+
+' ─── Relasi (Crow's Foot) ──────────────────────────────────
+users          ||--o{ refresh_tokens : "user_id (CASCADE)"
+users          ||--o{ boards         : "user_id (CASCADE)"
+boards         ||--|{ columns        : "board_id (CASCADE)"
+boards         ||--o{ activities     : "board_id (CASCADE)"
+columns        ||--o{ tasks          : "column_id (CASCADE)"
+tasks          ||--o{ activities     : "task_id (SET NULL)"
+
+legend bottom right
+  | Simbol | Keterangan |
+  | <b><color:#B22222>nama</color></b> | Primary Key (PK) |
+  | <i><color:#000080>nama</color></i> | Foreign Key (FK) |
+  | <u>nama</u> | Unique constraint |
+  | ||--|{ | One mandatory ↔ many mandatory |
+  | ||--o{ | One mandatory ↔ many opsional |
+endlegend
+
+@enduml

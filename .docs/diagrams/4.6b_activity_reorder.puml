@@ -1,0 +1,81 @@
+@startuml fig_4_6b_activity_reorder
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|Pengguna|
+start
+:Menarik kartu tugas\ndalam kolom yang sama;
+:Melepas kartu pada\nposisi baru;
+
+|#F0F8FF|Frontend (Nuxt)|
+:Menentukan posisi baru\n& mengirim permintaan;
+
+|#FFF5EE|Backend (TaskController)|
+:Memeriksa otorisasi pengguna;
+
+if (Sudah login?) then (tidak)
+  :Menolak permintaan;
+  detach
+else (ya)
+endif
+
+|#FFF0F5|Backend (TaskService)|
+:Memvalidasi tugas\n& posisi baru;
+note right
+  Mencakup:
+  - Tugas ada & milik pengguna
+  - Posisi baru di dalam kolom
+end note
+
+if (Validasi lolos?) then (tidak)
+  |#FFF5EE|Backend (TaskController)|
+  :Mengirim pesan kesalahan;
+  |#FAFAFA|Pengguna|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+|#FFF0F5|Backend (TaskService)|
+if (Posisi baru = posisi lama?) then (ya)
+  :Tidak melakukan apa-apa;
+  detach
+else (tidak)
+endif
+
+|#FFF0F5|Backend (TaskService)|
+:Menggeser tugas lain\nuntuk memberi ruang;
+:Memindahkan tugas ke\nposisi baru;
+:Mencatat aktivitas\n"Tugas diurutkan ulang";
+
+|#FFF5EE|Backend (TaskController)|
+:Mengirim konfirmasi\nurutan berhasil diperbarui;
+
+|#F0F8FF|Frontend (Nuxt)|
+:Menyegarkan urutan di kolom;
+
+|#FAFAFA|Pengguna|
+:Melihat kartu tugas\ndi posisi baru;
+stop
+
+@enduml

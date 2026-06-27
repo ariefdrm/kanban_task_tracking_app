@@ -1,0 +1,160 @@
+@startuml fig_4_7_class_diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 14
+skinparam padding 2
+skinparam roundCorner 4
+skinparam minClassWidth 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+  HeaderBackgroundColor #E8E8E8
+}
+skinparam enum {
+  BackgroundColor #F5F5DC
+  BorderColor #000000
+}
+
+' ─── Pilihan Nilai ──────────────────────────────────────────────
+enum "Tingkat Prioritas" as TaskPriority {
+  Rendah
+  Sedang
+  Tinggi
+}
+
+enum "Jenis Kolom" as ColumnType {
+  Belum Dikerjakan
+  Sedang Dikerjakan
+  Selesai
+}
+
+enum "Jenis Aktivitas" as ActivityAction {
+  Tugas Dibuat
+  Tugas Diubah
+  Tugas Dipindahkan
+  Tugas Dihapus
+  Tugas Diurutkan Ulang
+}
+
+' ─── Kelas Inti ─────────────────────────────────────────────────
+class "Pengguna" as User <<Entitas>> {
+  + Identifikasi Unik
+  + Alamat Email
+  + Kata Sandi (terenkripsi)
+  + Nama Tampilan
+  + Cara Pendaftaran\n  (Lokal / Google)
+  + Penanda Akun Google
+  + Foto Profil
+  + Tanggal Pendaftaran
+  + Tanggal Diperbarui
+  --
+  + Mendaftar Akun
+  + Login
+  + Memperbarui Profil
+  + Mengubah Kata Sandi
+}
+
+class "Sesi Login" as RefreshToken <<Entitas>> {
+  + Identifikasi Unik
+  + Tanda Sesi (rahasia)
+  + Pemilik Sesi
+  + Alamat Perangkat
+  + Nama Perangkat
+  + Tanggal Mulai
+  + Tanggal Berakhir\n  (7 hari)
+  + Status Aktif / Dicabut
+  --
+  + Mengecek Masa Berlaku
+  + Mencabut Sesi
+}
+
+class "Board (Workspace)" as Board <<Entitas>> {
+  + Identifikasi Unik
+  + Nama Board
+  + Pemilik Board
+  + Tanggal Dibuat
+  + Tanggal Diperbarui
+  --
+  + Membuat Board Baru
+  + Membuat 3 Kolom Default
+  + Mengubah Nama
+  + Menghapus Board
+}
+
+class "Kolom" as Column <<Entitas>> {
+  + Identifikasi Unik
+  + Nama Kolom
+  + Urutan Kolom
+  + Jenis Kolom
+  + Board Pemilik
+  --
+  + Membuat Kolom Baru
+  + Mengubah Kolom
+  + Mengurutkan Ulang
+  + Menghapus Kolom
+}
+
+class "Tugas" as Task <<Entitas>> {
+  + Identifikasi Unik
+  + Judul Tugas
+  + Deskripsi
+  + Prioritas Tampil
+  + Prioritas Asli\n  (dari pengguna)
+  + Urutan dalam Kolom
+  + Tenggat Waktu
+  + Kolom Tempat Tugas
+  + Tanggal Dibuat
+  + Tanggal Diperbarui
+  --
+  + Membuat Tugas
+  + Mengubah Tugas
+  + Memindahkan ke Kolom Lain
+  + Mengurutkan Ulang
+  + Menghapus Tugas
+  - Menaikkan Prioritas Otomatis
+}
+
+class "Catatan Aktivitas" as Activity <<Entitas>> {
+  + Identifikasi Unik
+  + Jenis Aktivitas
+  + Rincian Aktivitas
+  + Board Terkait
+  + Tugas Terkait (opsional)
+  + Tanggal Aktivitas
+  --
+  + Mencatat Aktivitas Baru
+}
+
+' ─── Relasi Antar Kelas ────────────────────────────────────────
+User "1" *-- "0..*" RefreshToken : memiliki >
+User "1" *-- "0..*" Board         : memiliki >
+Board "1" *-- "1..*" Column       : terdiri dari >
+Board "1" *-- "0..*" Activity     : mencatat >
+Column "1" *-- "0..*" Task        : memuat >
+Task   "1" o-- "0..*" Activity    : terkait dengan >\n(tetap ada walau\ntugas dihapus)
+
+' ─── Asosiasi Pilihan Nilai ────────────────────────────────────
+Task    ..> TaskPriority   : Prioritas
+Column  ..> ColumnType     : Jenis Kolom
+Activity ..> ActivityAction : Jenis Aktivitas
+
+note right of Task
+  Prioritas Tampil bisa naik
+  otomatis bila tenggat waktu
+  semakin dekat. Prioritas Asli
+  tetap sesuai pilihan pengguna.
+end note
+
+note bottom of Activity
+  Catatan aktivitas tetap
+  tersimpan di riwayat Board
+  meski tugas yang dimaksud
+  sudah dihapus.
+end note
+
+@enduml

@@ -1,0 +1,90 @@
+@startuml fig_4_1_use_case
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 10
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 6
+skinparam ranksep 8
+skinparam padding 1
+skinparam roundCorner 3
+skinparam ActivityFontSize 10
+skinparam ActivityDiamondFontSize 10
+skinparam ActivityArrowFontSize 9
+skinparam SwimlaneTitleFontSize 10
+skinparam NoteFontSize 9
+skinparam minClassWidth 0
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+  FontSize 11
+}
+skinparam packageStyle rectangle
+skinparam packageBackgroundColor #FAFAFA
+skinparam ArrowFontSize 10
+
+top to bottom direction
+
+actor "Pengguna\n(Mahasiswa)" as User
+actor "Google OAuth 2.0" as Google <<external>>
+
+rectangle "Sistem TaskFlow" as Sys {
+
+  package "A. Autentikasi" as P_AUTH {
+    usecase "UC-01\nRegistrasi" as UC01
+    usecase "UC-02\nLogin Email" as UC02
+    usecase "UC-03\nLogin Google" as UC03
+    usecase "UC-04\nRefresh Token" as UC04
+    usecase "UC-05\nLogout" as UC05
+  }
+
+  package "B. Manajemen Board" as P_BOARD {
+    usecase "UC-06\nMembuat\nBoard" as UC06
+    usecase "UC-07\nMelihat Daftar\nBoard" as UC07
+    usecase "UC-08\nMembuka\nBoard" as UC08
+    usecase "UC-09\nMengubah\nNama Board" as UC09
+    usecase "UC-10\nMenghapus\nBoard" as UC10
+  }
+
+  package "C. Manajemen Kolom" as P_COL {
+    usecase "UC-11\nMenambah\nKolom" as UC11
+    usecase "UC-12\nMengubah\nKolom" as UC12
+    usecase "UC-13\nMenghapus\nKolom" as UC13
+    usecase "UC-14\nMengurutkan\nUlang Kolom" as UC14
+  }
+
+  package "D. Manajemen Tugas" as P_TASK {
+    usecase "UC-15\nMembuat\nTugas" as UC15
+    usecase "UC-16\nMelihat\nDetail Tugas" as UC16
+    usecase "UC-17\nMengubah\nTugas" as UC17
+    usecase "UC-18\nMenghapus\nTugas" as UC18
+    usecase "UC-19\nMemindahkan\nAntar Kolom" as UC19
+    usecase "UC-20\nMengurutkan\nUlang Tugas" as UC20
+    usecase "UC-21\nMemantau\nStatus Tugas" as UC21
+  }
+
+  package "E. Pemantauan & Analitik" as P_MON {
+    usecase "UC-22\nDashboard" as UC22
+    usecase "UC-23\nAnalitik" as UC23
+    usecase "UC-24\nRiwayat\nAktivitas" as UC24
+  }
+
+  package "F. Profil Pengguna" as P_USR {
+    usecase "UC-25\nMemperbarui\nProfil" as UC25
+    usecase "UC-26\nMengubah\nKata Sandi" as UC26
+  }
+}
+
+' Asosiasi aktor ke package (representasi ringkas)
+User --> P_AUTH
+User --> P_BOARD
+User --> P_COL
+User --> P_TASK
+User --> P_MON
+User --> P_USR
+
+UC03 <--> Google
+
+@enduml

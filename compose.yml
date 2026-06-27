@@ -1,14 +1,13 @@
 services:
-
   # ── PostgreSQL ──────────────────────────────────────────────────────────────
   postgres:
     image: postgres:18-alpine
     container_name: kanban_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB:       ${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -37,23 +36,23 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      NODE_ENV:    production
-      PORT:        8000
+      NODE_ENV: production
+      PORT: 8000
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      JWT_SECRET:  ${JWT_SECRET}
-      SALT_ROUND:  ${SALT_ROUND}
+      JWT_SECRET: ${JWT_SECRET}
+      SALT_ROUND: ${SALT_ROUND}
       CORS_ORIGIN: ${CORS_ORIGIN}
       # ── Google OAuth ──
-      GOOGLE_CLIENT_ID:     ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       # Public, browser-reachable callback (nginx strips the /api prefix).
-      GOOGLE_CALLBACK_URL:  ${GOOGLE_CALLBACK_URL:-http://localhost/api/auth/google/callback}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost/api/auth/google/callback}
       # Where the OAuth callback redirects the browser after login (same origin).
-      FRONTEND_URL:         ${FRONTEND_URL:-http://localhost}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
     networks:
       - kanban_net
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/doc || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -78,11 +77,11 @@ services:
       backend:
         condition: service_healthy
     environment:
-      NODE_ENV:              production
+      NODE_ENV: production
       # SSR server → backend direct (internal docker network, no nginx hop)
-      NUXT_API_BASE:         http://backend:8000
+      NUXT_API_BASE: http://backend:8000
       # Browser → through nginx (same origin, nginx strips /api prefix)
-      NUXT_PUBLIC_API_BASE:  ${NUXT_PUBLIC_API_BASE:-/api}
+      NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-/api}
     networks:
       - kanban_net
     deploy:

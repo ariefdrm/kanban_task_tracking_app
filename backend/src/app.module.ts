@@ -12,9 +12,10 @@ import { BoardsModule } from './boards/boards.module';
 import { ColumnsModule } from './columns/columns.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), AuthModule, PassportModule, PrismaModule, JwtModule, UsersModule, BoardsModule, ColumnsModule, ActivitiesModule, TaskModule, AnalyticsModule],
+  imports: [ScheduleModule.forRoot(), AuthModule, PassportModule, PrismaModule, JwtModule, UsersModule, BoardsModule, ColumnsModule, ActivitiesModule, TaskModule, AnalyticsModule, HealthModule],
   controllers: [AppController],
   providers: [AppService],
 })

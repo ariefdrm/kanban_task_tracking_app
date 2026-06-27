@@ -1,0 +1,76 @@
+@startuml fig_4_4b_activity_board_rename
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|Pengguna|
+start
+:Membuka detail Board;
+:Memilih menu → "Rename board";
+:Mengubah nama\n& menekan "Save changes";
+
+|#F0F8FF|Frontend (Nuxt)|
+:Mengirim permintaan\npergantian nama Board;
+
+|#FFF5EE|Backend (BoardsController)|
+:Memvalidasi otorisasi\n& format permintaan;
+note right
+  Mencakup:
+  - Pengguna sudah login
+  - Identitas Board valid
+  - Nama baru valid
+end note
+
+if (Validasi lolos?) then (tidak)
+  :Mengirim pesan kesalahan;
+  |#FAFAFA|Pengguna|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+|#FFF0F5|Backend (BoardsService)|
+:Memeriksa keberadaan\n& kepemilikan Board;
+
+if (Board ditemukan & milik\npengguna?) then (tidak)
+  |#FFF5EE|Backend (BoardsController)|
+  :Mengirim pesan\n"Tidak berhak / tidak ditemukan";
+  |#FAFAFA|Pengguna|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+|#FFF0F5|Backend (BoardsService)|
+:Memperbarui nama Board;
+
+|#FFF5EE|Backend (BoardsController)|
+:Mengirim konfirmasi\nnama berhasil diubah;
+
+|#F0F8FF|Frontend (Nuxt)|
+:Memperbarui daftar\n& header Board;
+
+|#FAFAFA|Pengguna|
+:Melihat nama Board\nsudah berubah;
+stop
+
+@enduml
