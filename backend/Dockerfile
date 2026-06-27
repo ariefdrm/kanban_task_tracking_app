@@ -36,6 +36,11 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./
 
+# Generated Prisma client at the source path too — the seed script imports it
+# from "../src/generated/prisma/client". Cheap (~few hundred KB) and avoids
+# maintaining a parallel JS-only seed path.
+COPY --from=builder /app/src/generated ./src/generated
+
 # Entrypoint script
 COPY --from=builder /app/entrypoint.sh ./
 RUN chmod +x /app/entrypoint.sh
