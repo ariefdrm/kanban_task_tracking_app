@@ -109,63 +109,28 @@ Jangan membahas hasil implementasi.
 
 # BAB V IMPLEMENTASI DAN PENGUJIAN SISTEM
 
-## 5.1 Implementasi Sistem
+## Implementasi sistem
 
-Menjelaskan lingkungan implementasi dan teknologi yang digunakan.
+menjelaskan implementasi yang telah dilakukan.
 
----
+### Implementasi tampilan output
 
-## 5.2 Implementasi Fitur Sistem
+menjelaskan tampilan output yang telah dicapai
 
-### 5.2.1 Implementasi Registrasi
+1. form login
+   Deskripsi singkat tentang apa yang sedang ditampilkan.
+2. ....
+   ...
 
-### 5.2.2 Implementasi Login
+## pengujian sistem
 
-### 5.2.3 Implementasi Workspace
+menejelaskan pengujian sistem menggunakan metode 'black box testing'.
 
-### 5.2.4 Implementasi Manajemen Tugas
+## Analisis yang dicapai
 
-### 5.2.5 Implementasi Kanban Board
+menjelaskan analasis hasil yang ingin dicapat
 
-Setiap subbab wajib memuat:
-
-- Tujuan fitur
-- Cara kerja fitur
-- Tampilan implementasi
-- Hasil implementasi
-
----
-
-## 5.3 Pengujian Sistem
-
-Metode pengujian yang digunakan adalah Black Box Testing.
-
-### 5.3.1 Pengujian Registrasi
-
-### 5.3.2 Pengujian Login
-
-### 5.3.3 Pengujian Workspace
-
-### 5.3.4 Pengujian Manajemen Tugas
-
-### 5.3.5 Pengujian Kanban Board
-
-Setiap pengujian wajib memuat:
-
-- Skenario Pengujian
-- Input
-- Output Diharapkan
-- Hasil Aktual
-- Status
-
----
-
-## 5.4 Hasil Pengujian dan Pembahasan
-
-Menjelaskan:
-
-- Ringkasan hasil pengujian
-- Tingkat keberhasilan fitur
-- Pembahasan hasil implementasi
-
-Tidak diperbolehkan membuat klaim tanpa data pengujian.
+1. Kelebihan
+   menjelaskan tetang kelebihan dari program yang telah dikembangkan
+2. kekurangan
+   menjelaskan tentang kekurangan dari program yang telah dikembangkan.
