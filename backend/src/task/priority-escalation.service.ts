@@ -2,7 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivitiesService } from '../activities/activities.service';
-import { ESCALATE_MEDIUM_WITHIN_MS, escalatePriority } from './priority-escalation';
+import {
+  ESCALATE_MEDIUM_WITHIN_MS,
+  escalatePriority,
+} from './priority-escalation';
 
 /**
  * Periodically raises task priority as deadlines approach. Persisting the
@@ -69,7 +72,9 @@ export class PriorityEscalationService {
     }
 
     if (changed > 0) {
-      this.logger.log(`Deadline escalation raised priority on ${changed} task(s)`);
+      this.logger.log(
+        `Deadline escalation raised priority on ${changed} task(s)`,
+      );
     }
     return changed;
   }

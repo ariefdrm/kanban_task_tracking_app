@@ -6,4 +6,4 @@ import { HealthController } from './health.controller';
   imports: [PrismaModule],
   controllers: [HealthController],
 })
-export class HealthModule { }
+export class HealthModule {}

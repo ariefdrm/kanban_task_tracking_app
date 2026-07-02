@@ -17,7 +17,10 @@ export const ESCALATE_MEDIUM_WITHIN_MS = 72 * HOUR; // ≤ 72h → at least MEDI
  * become HIGH. Returns `null` when the deadline is far enough away to impose
  * no floor.
  */
-export function deadlineFloor(dueDate: Date | null, now: Date = new Date()): TaskPriority | null {
+export function deadlineFloor(
+  dueDate: Date | null,
+  now: Date = new Date(),
+): TaskPriority | null {
   if (!dueDate) return null;
   const diff = dueDate.getTime() - now.getTime();
   if (diff <= ESCALATE_HIGH_WITHIN_MS) return 'HIGH';
@@ -37,5 +40,7 @@ export function escalatePriority(
 ): TaskPriority {
   const floor = deadlineFloor(dueDate, now);
   if (!floor) return basePriority;
-  return PRIORITY_RANK[floor] > PRIORITY_RANK[basePriority] ? floor : basePriority;
+  return PRIORITY_RANK[floor] > PRIORITY_RANK[basePriority]
+    ? floor
+    : basePriority;
 }

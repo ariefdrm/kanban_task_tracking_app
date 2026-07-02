@@ -4,13 +4,13 @@ import { Injectable } from '@nestjs/common';
 export class AppService {
   getHello() {
     return {
-      message: "Hello, World!"
+      message: 'Hello, World!',
     };
   }
 
   getName() {
     return {
-      message: "hello, name"
-    }
+      message: 'hello, name',
+    };
   }
 }

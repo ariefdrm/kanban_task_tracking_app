@@ -9,7 +9,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/strategies/jwt-auth.guard';
 import { ColumnsService } from './columns.service';
@@ -22,13 +28,13 @@ import { ReorderColumnDto } from './dto/reorder-column.dto';
 @Controller('columns')
 @UseGuards(JwtAuthGuard)
 export class ColumnsController {
-  constructor(private readonly columnsService: ColumnsService) { }
+  constructor(private readonly columnsService: ColumnsService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new column on a board' })
   @ApiResponse({ status: 201, description: 'Column created' })
   create(@Req() req: Request, @Body() dto: CreateColumnDto) {
-    return this.columnsService.create(this.userId(req), dto)
+    return this.columnsService.create(this.userId(req), dto);
   }
 
   @Patch(':id')
@@ -40,7 +46,7 @@ export class ColumnsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateColumnDto,
   ) {
-    return this.columnsService.update(this.userId(req), id, dto)
+    return this.columnsService.update(this.userId(req), id, dto);
   }
 
   @Delete(':id')
@@ -48,7 +54,7 @@ export class ColumnsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Column deleted' })
   remove(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.columnsService.remove(this.userId(req), id)
+    return this.columnsService.remove(this.userId(req), id);
   }
 
   @Post(':id/reorder')
@@ -60,10 +66,10 @@ export class ColumnsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReorderColumnDto,
   ) {
-    return this.columnsService.reorder(this.userId(req), id, dto.position)
+    return this.columnsService.reorder(this.userId(req), id, dto.position);
   }
 
   private userId(req: Request) {
-    return (req.user as { id: string }).id
+    return (req.user as { id: string }).id;
   }
 }

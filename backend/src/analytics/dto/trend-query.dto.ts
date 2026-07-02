@@ -1,9 +1,22 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class TrendQueryDto {
-  @ApiPropertyOptional({ minimum: 1, maximum: 365, default: 14, description: 'Number of days to look back' })
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 365,
+    default: 14,
+    description: 'Number of days to look back',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -16,7 +29,10 @@ export class TrendQueryDto {
   @IsUUID()
   boardId?: string;
 
-  @ApiPropertyOptional({ example: 'Asia/Jakarta', description: 'IANA timezone string' })
+  @ApiPropertyOptional({
+    example: 'Asia/Jakarta',
+    description: 'IANA timezone string',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 64)

@@ -32,28 +32,38 @@ describe('UsersService', () => {
 
   describe('findById', () => {
     it('returns the user when found', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'A',
+      });
       await expect(service.findById('u1')).resolves.toMatchObject({ id: 'u1' });
     });
 
     it('throws NotFound when missing', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.findById('x')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findById('x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 
   describe('updateProfile', () => {
     it('updates the trimmed name', async () => {
       prisma.user.update.mockResolvedValue({ id: 'u1', name: 'New' });
-      await service.updateProfile('u1', { name: '  New  ' } as never);
+      await service.updateProfile('u1', { name: '  New  ' });
       expect(prisma.user.update).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'u1' }, data: { name: 'New' } }),
       );
     });
 
     it('skips the update when there is nothing to change', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A' });
-      await service.updateProfile('u1', {} as never);
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'A',
+      });
+      await service.updateProfile('u1', {});
       expect(prisma.user.update).not.toHaveBeenCalled();
       expect(prisma.user.findUnique).toHaveBeenCalled();
     });
@@ -64,7 +74,9 @@ describe('UsersService', () => {
 
     it('throws NotFound when the user is missing', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.changePassword('x', dto)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.changePassword('x', dto)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
 
     it('rejects OAuth-only accounts without a password', async () => {
@@ -86,7 +98,10 @@ describe('UsersService', () => {
     it('rejects reusing the same password', async () => {
       prisma.user.findUnique.mockResolvedValue({ id: 'u1', password: 'hash' });
       await expect(
-        service.changePassword('u1', { currentPassword: 'same', newPassword: 'same' } as never),
+        service.changePassword('u1', {
+          currentPassword: 'same',
+          newPassword: 'same',
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -99,7 +114,9 @@ describe('UsersService', () => {
         where: { id: 'u1' },
         data: { password: 'new-hash' },
       });
-      expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
+      expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+      });
     });
   });
 });

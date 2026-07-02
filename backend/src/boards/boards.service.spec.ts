@@ -19,28 +19,30 @@ describe('BoardsService', () => {
   describe('create', () => {
     it('creates a board with the three default columns', async () => {
       prisma.board.create.mockResolvedValue({ id: 'b1' });
-      await service.create('u1', { name: 'My board' } as never);
+      await service.create('u1', { name: 'My board' });
 
       const arg = prisma.board.create.mock.calls[0][0];
       expect(arg.data).toMatchObject({ name: 'My board', userId: 'u1' });
       expect(arg.data.columns.create).toHaveLength(3);
-      expect(arg.data.columns.create.map((c: { type: string }) => c.type)).toEqual([
-        'TODO',
-        'IN_PROGRESS',
-        'DONE',
-      ]);
+      expect(
+        arg.data.columns.create.map((c: { type: string }) => c.type),
+      ).toEqual(['TODO', 'IN_PROGRESS', 'DONE']);
     });
   });
 
   describe('findOneForUser', () => {
     it('throws NotFound when the board does not exist', async () => {
       prisma.board.findUnique.mockResolvedValue(null);
-      await expect(service.findOneForUser('u1', 'b1')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findOneForUser('u1', 'b1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
 
     it('throws Forbidden when owned by another user', async () => {
       prisma.board.findUnique.mockResolvedValue({ id: 'b1', userId: 'other' });
-      await expect(service.findOneForUser('u1', 'b1')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.findOneForUser('u1', 'b1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
 
     it('returns the board for the owner', async () => {
@@ -54,7 +56,7 @@ describe('BoardsService', () => {
     it('checks ownership before updating', async () => {
       prisma.board.findUnique.mockResolvedValue({ userId: 'other' });
       await expect(
-        service.update('u1', 'b1', { name: 'x' } as never),
+        service.update('u1', 'b1', { name: 'x' }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.board.update).not.toHaveBeenCalled();
     });
@@ -62,7 +64,7 @@ describe('BoardsService', () => {
     it('updates the name for the owner', async () => {
       prisma.board.findUnique.mockResolvedValue({ userId: 'u1' });
       prisma.board.update.mockResolvedValue({ id: 'b1', name: 'x' });
-      await service.update('u1', 'b1', { name: 'x' } as never);
+      await service.update('u1', 'b1', { name: 'x' });
       expect(prisma.board.update).toHaveBeenCalledWith({
         where: { id: 'b1' },
         data: { name: 'x' },
@@ -80,7 +82,9 @@ describe('BoardsService', () => {
 
     it('refuses to delete a board owned by someone else', async () => {
       prisma.board.findUnique.mockResolvedValue({ userId: 'other' });
-      await expect(service.remove('u1', 'b1')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.remove('u1', 'b1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
       expect(prisma.board.delete).not.toHaveBeenCalled();
     });
   });

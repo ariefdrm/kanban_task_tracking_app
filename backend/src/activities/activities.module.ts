@@ -10,4 +10,4 @@ import { ActivitiesService } from './activities.service';
   providers: [ActivitiesService],
   exports: [ActivitiesService],
 })
-export class ActivitiesModule { }
+export class ActivitiesModule {}

@@ -10,7 +10,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/strategies/jwt-auth.guard';
 import { BoardsService } from './boards.service';
@@ -22,20 +28,20 @@ import { UpdateBoardDto } from './dto/update-board.dto';
 @Controller('boards')
 @UseGuards(JwtAuthGuard)
 export class BoardsController {
-  constructor(private readonly boardsService: BoardsService) { }
+  constructor(private readonly boardsService: BoardsService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new board' })
   @ApiResponse({ status: 201, description: 'Board created' })
   create(@Req() req: Request, @Body() dto: CreateBoardDto) {
-    return this.boardsService.create(this.userId(req), dto)
+    return this.boardsService.create(this.userId(req), dto);
   }
 
   @Get()
   @ApiOperation({ summary: 'List all boards for the authenticated user' })
   @ApiResponse({ status: 200, description: 'List of boards' })
   findAll(@Req() req: Request) {
-    return this.boardsService.findAllForUser(this.userId(req))
+    return this.boardsService.findAllForUser(this.userId(req));
   }
 
   @Get(':id')
@@ -44,7 +50,7 @@ export class BoardsController {
   @ApiResponse({ status: 200, description: 'Board detail' })
   @ApiResponse({ status: 404, description: 'Board not found' })
   findOne(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.boardsService.findOneForUser(this.userId(req), id)
+    return this.boardsService.findOneForUser(this.userId(req), id);
   }
 
   @Patch(':id')
@@ -56,7 +62,7 @@ export class BoardsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateBoardDto,
   ) {
-    return this.boardsService.update(this.userId(req), id, dto)
+    return this.boardsService.update(this.userId(req), id, dto);
   }
 
   @Delete(':id')
@@ -64,10 +70,10 @@ export class BoardsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Board deleted' })
   remove(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.boardsService.remove(this.userId(req), id)
+    return this.boardsService.remove(this.userId(req), id);
   }
 
   private userId(req: Request) {
-    return (req.user as { id: string }).id
+    return (req.user as { id: string }).id;
   }
 }

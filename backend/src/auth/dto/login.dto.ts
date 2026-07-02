@@ -1,14 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { PartialType } from '@nestjs/swagger';
-import { RegisterDTO } from './register.dto';
-import { IsEmail, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
-export class LoginDTO extends PartialType(RegisterDTO) {
+export class LoginDTO {
   @ApiProperty({ example: 'john@example.com' })
   @IsEmail()
-  email?: string | undefined;
+  email: string;
 
   @ApiProperty({ example: 'password123' })
   @IsString()
-  password?: string | undefined;
+  @IsNotEmpty()
+  password: string;
 }

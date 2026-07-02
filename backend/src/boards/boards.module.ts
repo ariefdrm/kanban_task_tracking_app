@@ -9,4 +9,4 @@ import { BoardsService } from './boards.service';
   providers: [BoardsService],
   exports: [BoardsService],
 })
-export class BoardsModule { }
+export class BoardsModule {}
