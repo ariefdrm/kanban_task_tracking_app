@@ -1,12 +1,12 @@
 # ─── Stage 1: Install dependencies ───────────────────────────────────────────
-FROM oven/bun:1-alpine AS deps
+FROM docker.io/oven/bun:1-alpine AS deps
 WORKDIR /app
 
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 # ─── Stage 2: Build ───────────────────────────────────────────────────────────
-FROM oven/bun:1-alpine AS builder
+FROM docker.io/oven/bun:1-alpine AS builder
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -21,7 +21,7 @@ RUN bun run build
 RUN cp -r src/generated dist/generated
 
 # ─── Stage 3: Production ──────────────────────────────────────────────────────
-FROM oven/bun:1-alpine AS production
+FROM docker.io/oven/bun:1-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
