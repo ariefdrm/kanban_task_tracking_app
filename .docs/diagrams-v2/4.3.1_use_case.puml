@@ -1,0 +1,109 @@
+@startuml fig_4_1_use_case
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 12
+skinparam padding 3
+skinparam roundCorner 4
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+  FontSize 11
+}
+skinparam packageStyle rectangle
+skinparam packageBackgroundColor #FAFAFA
+
+top to bottom direction
+
+actor "Pengguna\n(Mahasiswa)" as User
+actor "Google\nOAuth 2.0" as Google <<external>>
+
+package "Sistem TaskFlow" {
+
+  package "A. Autentikasi" as P_AUTH {
+    usecase "UC-01 Registrasi" as UC01
+    usecase "UC-02 Login Email" as UC02
+    usecase "UC-03 Login Google" as UC03
+    usecase "UC-04 Refresh Token" as UC04
+    usecase "UC-05 Logout" as UC05
+    ' 2-column layout: pairs side by side
+    UC01 -[hidden]right- UC02
+    UC03 -[hidden]right- UC04
+    UC01 -[hidden]down- UC03
+    UC03 -[hidden]down- UC05
+  }
+
+  package "B. Manajemen Board" as P_BOARD {
+    usecase "UC-06 Membuat Board" as UC06
+    usecase "UC-07 Melihat Daftar Board" as UC07
+    usecase "UC-08 Membuka Board" as UC08
+    usecase "UC-09 Mengubah Nama Board" as UC09
+    usecase "UC-10 Menghapus Board" as UC10
+    UC06 -[hidden]right- UC07
+    UC08 -[hidden]right- UC09
+    UC06 -[hidden]down- UC08
+    UC08 -[hidden]down- UC10
+  }
+
+  package "C. Manajemen Kolom" as P_COL {
+    usecase "UC-11 Menambah Kolom" as UC11
+    usecase "UC-12 Mengubah Kolom" as UC12
+    usecase "UC-13 Menghapus Kolom" as UC13
+    usecase "UC-14 Mengurutkan Ulang Kolom" as UC14
+    UC11 -[hidden]right- UC12
+    UC13 -[hidden]right- UC14
+    UC11 -[hidden]down- UC13
+  }
+
+  package "D. Manajemen Tugas" as P_TASK {
+    usecase "UC-15 Membuat Tugas" as UC15
+    usecase "UC-16 Melihat Detail Tugas" as UC16
+    usecase "UC-17 Mengubah Tugas" as UC17
+    usecase "UC-18 Menghapus Tugas" as UC18
+    usecase "UC-19 Memindahkan Antar Kolom" as UC19
+    usecase "UC-20 Mengurutkan Ulang Tugas" as UC20
+    usecase "UC-21 Memantau Status Tugas" as UC21
+    UC15 -[hidden]right- UC16
+    UC17 -[hidden]right- UC18
+    UC19 -[hidden]right- UC20
+    UC15 -[hidden]down- UC17
+    UC17 -[hidden]down- UC19
+    UC19 -[hidden]down- UC21
+  }
+
+  package "E. Pemantauan & Analitik" as P_MON {
+    usecase "UC-22 Dashboard" as UC22
+    usecase "UC-23 Analitik" as UC23
+    usecase "UC-24 Riwayat Aktivitas" as UC24
+    UC22 -[hidden]right- UC23
+    UC22 -[hidden]down- UC24
+  }
+
+  package "F. Profil Pengguna" as P_USR {
+    usecase "UC-25 Memperbarui Profil" as UC25
+    usecase "UC-26 Mengubah Kata Sandi" as UC26
+    UC25 -[hidden]right- UC26
+  }
+
+  ' Chain packages vertically
+  UC05 -[hidden]down- UC06
+  UC10 -[hidden]down- UC11
+  UC14 -[hidden]down- UC15
+  UC21 -[hidden]down- UC22
+  UC24 -[hidden]down- UC25
+}
+
+User --> UC01
+User --> UC06
+User --> UC11
+User --> UC15
+User --> UC22
+User --> UC25
+UC03 <--> Google
+
+@enduml

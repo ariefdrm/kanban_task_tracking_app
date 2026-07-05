@@ -1,0 +1,148 @@
+@startuml fig_4_7_class_diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 10
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 15
+skinparam ranksep 12
+skinparam padding 2
+skinparam roundCorner 4
+skinparam minClassWidth 110
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+  HeaderBackgroundColor #E8E8E8
+  FontSize 11
+  AttributeFontSize 10
+}
+skinparam enum {
+  BackgroundColor #F5F5DC
+  BorderColor #000000
+  FontSize 11
+  AttributeFontSize 10
+}
+
+' ─── Kelas Inti ─────────────────────────────────────────────────
+class "Pengguna" as User <<Entitas>> {
+  + Identifikasi
+  + Alamat Email
+  + Kata Sandi
+  + Nama Tampilan
+  + Sumber Akun
+  --
+  + Mendaftar Akun
+  + Login
+  + Mengubah Profil
+}
+
+class "Sesi Login" as RefreshToken <<Entitas>> {
+  + Identifikasi
+  + Tanda Sesi
+  + Pemilik Sesi
+  + Nama Perangkat
+  + Tanggal Berakhir
+  + Status Aktif
+  --
+  + Memperbarui Token
+  + Mencabut Sesi
+}
+
+class "Board" as Board <<Entitas>> {
+  + Identifikasi
+  + Nama Board
+  + Pemilik Board
+  + Tanggal Dibuat
+  --
+  + Membuat Board
+  + Mengubah Nama
+  + Menghapus Board
+}
+
+class "Kolom" as Column <<Entitas>> {
+  + Identifikasi
+  + Nama Kolom
+  + Urutan Kolom
+  + Jenis Kolom
+  + Board Pemilik
+  --
+  + Menambah Kolom
+  + Mengubah Kolom
+  + Mengurutkan Ulang
+}
+
+class "Tugas" as Task <<Entitas>> {
+  + Identifikasi
+  + Judul Tugas
+  + Deskripsi
+  + Prioritas Tampil
+  + Prioritas Asli
+  + Tenggat Waktu
+  + Kolom Tempat Tugas
+  --
+  + Membuat Tugas
+  + Mengubah Tugas
+  + Memindahkan Tugas
+  + Menghapus Tugas
+}
+
+class "Catatan Aktivitas" as Activity <<Entitas>> {
+  + Identifikasi
+  + Jenis Aktivitas
+  + Rincian Aktivitas
+  + Board Terkait
+  + Tugas Terkait
+  + Tanggal Aktivitas
+  --
+  + Mencatat Aktivitas
+}
+
+' ─── Pilihan Nilai (Enum) ──────────────────────────────────────
+enum "Tingkat Prioritas" as TaskPriority {
+  Rendah
+  Sedang
+  Tinggi
+}
+
+enum "Jenis Kolom" as ColumnType {
+  Belum Dikerjakan
+  Sedang Dikerjakan
+  Selesai
+}
+
+enum "Jenis Aktivitas" as ActivityAction {
+  Tugas Dibuat
+  Tugas Diubah
+  Tugas Dipindahkan
+  Tugas Dihapus
+  Tugas Diurutkan Ulang
+}
+
+' ─── Relasi Antar Kelas ────────────────────────────────────────
+User "1" *-- "0..*" RefreshToken : memiliki >
+User "1" *-- "0..*" Board : memiliki >
+Board "1" *-- "1..*" Column : terdiri dari >
+Board "1" *-- "0..*" Activity : mencatat >
+Column "1" *-- "0..*" Task : memuat >
+Task "1" o-- "0..*" Activity : terkait dengan >
+
+' ─── Asosiasi ke Enum ──────────────────────────────────────────
+Task ..> TaskPriority
+Column ..> ColumnType
+Activity ..> ActivityAction
+
+' ─── Paksa 2-column layout untuk kelas inti (3 baris x 2 kolom) ─
+User -[hidden]right- RefreshToken
+Board -[hidden]right- Column
+Task -[hidden]right- Activity
+
+RefreshToken -[hidden]down- Board
+Column -[hidden]down- Task
+
+' ─── Baris enum di bawah kelas Task/Activity ───────────────────
+Activity -[hidden]down- ActivityAction
+Task -[hidden]down- TaskPriority
+Column -[hidden]down- ColumnType
+
+@enduml

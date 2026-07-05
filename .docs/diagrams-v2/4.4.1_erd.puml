@@ -1,0 +1,116 @@
+@startuml fig_4_8_erd
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 9
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 20
+skinparam ranksep 12
+skinparam padding 1
+skinparam roundCorner 4
+skinparam minClassWidth 105
+skinparam linetype ortho
+skinparam arrowThickness 1.5
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  ArrowColor #000000
+  HeaderBackgroundColor #DDDDDD
+  FontSize 10
+  AttributeFontSize 9
+}
+
+!define table(x) entity x << (T,#FFE4B5) table >>
+!define pk(x) <b><color:#B22222>x</color></b>
+!define fk(x) <i><color:#000080>x</color></i>
+!define uq(x) <u>x</u>
+
+together {
+  table( users ) {
+    pk( id ) : UUID
+    --
+    uq( email ) : VARCHAR
+    password : VARCHAR
+    name : VARCHAR
+    provider : VARCHAR
+    uq( google_id ) : VARCHAR
+    avatar_url : VARCHAR
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+  }
+
+  table( refresh_tokens ) {
+    pk( id ) : UUID
+    --
+    uq( token ) : VARCHAR
+    fk( user_id ) : UUID
+    ip : VARCHAR
+    device : VARCHAR
+    created_at : TIMESTAMP
+    expires_at : TIMESTAMP
+    revoked : BOOLEAN
+  }
+}
+
+together {
+  table( boards ) {
+    pk( id ) : UUID
+    --
+    name : VARCHAR
+    fk( user_id ) : UUID
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+  }
+
+  table( activities ) {
+    pk( id ) : UUID
+    --
+    action : ActivityAction
+    metadata : JSONB
+    fk( board_id ) : UUID
+    fk( task_id ) : UUID
+    created_at : TIMESTAMP
+  }
+}
+
+together {
+  table( columns ) {
+    pk( id ) : UUID
+    --
+    name : VARCHAR
+    position : INTEGER
+    type : ColumnType
+    fk( board_id ) : UUID
+  }
+
+  table( tasks ) {
+    pk( id ) : UUID
+    --
+    title : VARCHAR
+    description : TEXT
+    priority : TaskPriority
+    base_priority : TaskPriority
+    position : INTEGER
+    due_date : TIMESTAMP
+    fk( column_id ) : UUID
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+  }
+}
+
+' ─── Relasi Crow's Foot (label: PK ← FK) ──────────────────────
+users ||--o{ refresh_tokens : "id ← user_id"
+users ||--o{ boards : "id ← user_id"
+boards ||--|{ columns : "id ← board_id"
+boards ||--o{ activities : "id ← board_id"
+columns ||--o{ tasks : "id ← column_id"
+tasks ||--o{ activities : "id ← task_id"
+
+legend bottom right
+  | Simbol | Keterangan |
+  | <b><color:#B22222>PK</color></b> | Primary Key |
+  | <i><color:#000080>FK</color></i> | Foreign Key |
+  | <u>UQ</u> | Unique constraint |
+endlegend
+
+@enduml

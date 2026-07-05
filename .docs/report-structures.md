@@ -9,15 +9,23 @@ AI tidak diperbolehkan mengubah urutan bab, subbab, maupun menambahkan subbab ba
 
 ## 4.1 Analisis Sistem
 
+### 4.1.1 Gambaran Umum
+
 Menjelaskan:
 
-- Gambaran umum sistem
+- fenomena yang menjadi permasalahan
 - Permasalahan yang diselesaikan
 - Tujuan sistem yang dikembangkan
 
 Fokus pada analisis kebutuhan sistem.
 
 Jangan membahas implementasi.
+
+### 4.1.2 Analisis Sistem yang berjalan
+
+Mejelaskan :
+
+- sistem yang digunakan sebelum adanya aplikasi yang telah dikembangkan!.
 
 ---
 
@@ -35,6 +43,8 @@ Jelaskan seluruh kebutuhan non-fungsional sistem.
 
 ## 4.3 Perancangan Sistem
 
+[penjelasan singkat tentang sub bab "perancangan sistem" | buatkan narasi ilmiah dan juga tambahkan tahapan yang digunakan (penggunaan setiap diagram & struktur basis data)]
+
 ### 4.3.1 Use Case Diagram
 
 Jelaskan:
@@ -43,27 +53,39 @@ Jelaskan:
 - Use Case
 - Hubungan antar use case
 
-### 4.3.2 Activity Diagram Registrasi
+### 4.3.2 Deskripsi Use Case Diagram
 
-Jelaskan alur registrasi pengguna.
+mendekripsikan setiap use case menggunakan tabel dan penjelesan
 
-### 4.3.3 Activity Diagram Login
+[contoh:]
 
-Jelaskan alur login pengguna.
+1. Deskripsi Use Case Login
+   Berikut adalah pengguna sistem (aktor) berinteraksi dalam skenario yangtelah ditentukan di bawah ini. .....
+   [tabel dari use case login]
 
-### 4.3.4 Activity Diagram Kelola Workspace
+### 4.3.3 Activity diagram
 
-Jelaskan alur pembuatan, perubahan, dan penghapusan workspace.
+[narasi ilmiah yang menjelaskan secara singkat tetang activity diagram.]
 
-### 4.3.5 Activity Diagram Kelola Tugas
+harus berisi:
 
-Jelaskan alur CRUD tugas.
+1. Activity Diagram Registrasi
+   Jelaskan alur registrasi pengguna.
+   [Diagram Acivity Registrasi]
+2. Activity Diagram Login
+   Jelaskan alur login pengguna.
+   [Diagram Acivity login]
+3. Activity Diagram Kelola Workspace
+   Jelaskan alur pembuatan, perubahan, dan penghapusan workspace.
+   [Diagram Acivity kelola workspace]
+4. Activity Diagram Kelola Tugas
+   Jelaskan alur CRUD tugas.
+   [Diagram Acivity kelola CRUD Tugas]
+5. Activity Diagram Perubahan Status Tugas
+   Jelaskan proses perpindahan tugas antar kolom Kanban Board.
+   [Diagram Acivity kelola Perubahan Status tugas]
 
-### 4.3.6 Activity Diagram Perubahan Status Tugas
-
-Jelaskan proses perpindahan tugas antar kolom Kanban Board.
-
-### 4.3.7 Class Diagram
+### 4.3.8 Class Diagram
 
 Jelaskan:
 

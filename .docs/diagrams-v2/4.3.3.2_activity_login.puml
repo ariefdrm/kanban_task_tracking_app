@@ -1,0 +1,54 @@
+@startuml fig_4_3_3_2_activity_login
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Membuka halaman login;
+:Memilih metode login\n& mengisi kredensial;
+note right
+  Metode tersedia:
+  - Email & kata sandi
+  - Google OAuth 2.0
+end note
+
+|#F0F8FF|Sistem|
+:Memvalidasi kredensial\natau menerima persetujuan Google;
+
+if (Valid?) then (tidak)
+  :Mengirim pesan kesalahan;
+  |#FAFAFA|User|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+|#F0F8FF|Sistem|
+:Mencari atau membuat\nakun pengguna;
+:Membuat sesi login\n& mengarahkan ke halaman utama;
+
+|#FAFAFA|User|
+:Berhasil masuk\nke dashboard;
+stop
+
+@enduml
