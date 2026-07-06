@@ -1,0 +1,49 @@
+@startuml fig_4_3_3_20_uc20_mengurutkan_ulang_tugas
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Menarik kartu tugas dalam\nkolom yang sama.;
+:Melepas kartu pada posisi\nbaru.;
+|#F0F8FF|Sistem|
+:Menggeser posisi tugas lain\nuntuk memberi ruang.;
+note right
+  Alternatif kegagalan:
+  - Posisi baru sama dengan posisi lama - sistem mengabaikan operasi tanpa perubahan dan tanpa aktivitas baru.
+end note
+
+if (Valid?) then (tidak)
+  :Mengirim pesan\nkesalahan yang sesuai;
+  |#FAFAFA|User|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+:Memperbarui posisi tugas\npada basis data.;
+:Mencatat aktivitas\nTASK_REORDERED pada tabel\nactivities.;
+|#FAFAFA|User|
+stop
+
+@enduml

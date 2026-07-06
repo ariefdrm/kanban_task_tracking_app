@@ -1,0 +1,34 @@
+@startuml fig_4_3_3_21_uc21_memantau_status_tugas
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Membuka halaman Kanban\nBoard.;
+|#F0F8FF|Sistem|
+:Menampilkan seluruh kolom\ndan kartu tugas.;
+|#FAFAFA|User|
+:Melihat posisi tugas di\nkolom Todo, Doing, atau\nDone.;
+stop
+
+@enduml

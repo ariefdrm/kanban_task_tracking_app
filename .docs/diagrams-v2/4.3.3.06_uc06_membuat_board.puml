@@ -1,0 +1,52 @@
+@startuml fig_4_3_3_06_uc06_membuat_board
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Menekan tombol New board.;
+|#F0F8FF|Sistem|
+:Menampilkan modal pembuatan\nBoard.;
+|#FAFAFA|User|
+:Mengisi nama Board dan\nmenekan Simpan.;
+|#F0F8FF|Sistem|
+:Memvalidasi nama Board\n(1-100 karakter).;
+note right
+  Alternatif kegagalan:
+  - Nama Board kosong atau melebihi 100 karakter - sistem menampilkan pesan kesalahan validasi.
+end note
+
+if (Valid?) then (tidak)
+  :Mengirim pesan\nkesalahan yang sesuai;
+  |#FAFAFA|User|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+:Membuat Board baru beserta 3\nkolom default (Todo, Doing,\nDone).;
+:Mengarahkan pengguna ke\nhalaman Board yang baru\ndibuat.;
+|#FAFAFA|User|
+stop
+
+@enduml

@@ -1,0 +1,35 @@
+@startuml fig_4_3_3_23_uc23_analitik
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Membuka halaman Analytics.;
+:Memilih Board dan rentang\nwaktu (7, 14, atau 30 hari).;
+|#F0F8FF|Sistem|
+:Mengambil data analitik\nsesuai filter.;
+:Menampilkan kartu statistik\ndan grafik tren serta\ndistribusi status.;
+|#FAFAFA|User|
+stop
+
+@enduml

@@ -1,0 +1,51 @@
+@startuml fig_4_3_3_12_uc12_mengubah_kolom
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Memilih menu Edit column.;
+|#F0F8FF|Sistem|
+:Menampilkan formulir dengan\ndata kolom saat ini.;
+|#FAFAFA|User|
+:Mengubah nama atau tipe\nkolom dan menekan Simpan.;
+|#F0F8FF|Sistem|
+:Memvalidasi data dan\nmemperbarui kolom di basis\ndata.;
+note right
+  Alternatif kegagalan:
+  - Data tidak valid - sistem menampilkan pesan kesalahan.
+end note
+
+if (Valid?) then (tidak)
+  :Mengirim pesan\nkesalahan yang sesuai;
+  |#FAFAFA|User|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+:Memperbarui tampilan kolom\npada Kanban Board.;
+|#FAFAFA|User|
+stop
+
+@enduml

@@ -1,0 +1,53 @@
+@startuml fig_4_3_3_03_uc03_login_google
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Membuka halaman login.;
+:Menekan tombol Login dengan\nGoogle.;
+|#F0F8FF|Sistem|
+:Mengarahkan pengguna ke\nhalaman izin Google.;
+|#FAFAFA|User|
+:Memilih akun Google dan\nmemberi izin.;
+|#F0F8FF|Sistem|
+:Menerima persetujuan Google\ndan mengambil profil\npengguna.;
+note right
+  Alternatif kegagalan:
+  - Pengguna menolak izin - sistem mengarahkan kembali ke /login?error=oauth.
+end note
+
+if (Valid?) then (tidak)
+  :Mengirim pesan\nkesalahan yang sesuai;
+  |#FAFAFA|User|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+:Mencari atau membuat akun\nberdasarkan email Google.;
+:Menerbitkan sesi login dan\nmengarahkan ke Dashboard.;
+|#FAFAFA|User|
+stop
+
+@enduml

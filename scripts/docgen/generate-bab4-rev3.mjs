@@ -415,491 +415,9 @@ const kebutuhanNonFungsional = [
 ];
 
 // ── 26 Use Case data ─────────────────────────────────────────────────────────
-const useCases = [
-  {
-    kode: "UC-01",
-    nama: "Registrasi",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna membuat akun baru pada sistem menggunakan nama, email, dan kata sandi.",
-    preCondition: "Pengguna belum memiliki akun dan sedang berada pada halaman registrasi.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman registrasi." },
-      { side: "sistem", text: "Menampilkan formulir registrasi." },
-      { side: "aktor", text: "Mengisi nama, email, dan kata sandi." },
-      { side: "aktor", text: "Menekan tombol Daftar." },
-      { side: "sistem", text: "Memvalidasi kelengkapan dan format data." },
-      { side: "sistem", text: "Mengamankan kata sandi (bcrypt) dan menyimpan akun baru." },
-      { side: "sistem", text: "Menerbitkan sesi login dan mengarahkan ke halaman utama." },
-    ],
-    alt: [
-      { code: "5.a", text: "Data tidak valid — sistem menampilkan pesan kesalahan." },
-      { code: "5.b", text: "Email sudah terdaftar — sistem menampilkan pesan Duplicate data detected." },
-    ],
-    postCondition: "Akun baru tersimpan di basis data dan pengguna berhasil masuk ke Dashboard.",
-  },
-  {
-    kode: "UC-02",
-    nama: "Login Email",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna masuk ke sistem menggunakan email dan kata sandi yang telah terdaftar.",
-    preCondition: "Pengguna telah memiliki akun terdaftar melalui jalur email.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman login." },
-      { side: "sistem", text: "Menampilkan formulir login." },
-      { side: "aktor", text: "Mengisi email dan kata sandi." },
-      { side: "aktor", text: "Menekan tombol Masuk." },
-      { side: "sistem", text: "Memvalidasi kredensial pada basis data." },
-      { side: "sistem", text: "Menerbitkan sesi login dan mengarahkan ke Dashboard." },
-    ],
-    alt: [
-      { code: "5.a", text: "Email tidak terdaftar atau kata sandi salah — sistem menampilkan pesan Invalid credentials." },
-      { code: "5.b", text: "Akun terdaftar melalui Google — sistem menampilkan pesan pengarahan untuk memakai Login dengan Google." },
-    ],
-    postCondition: "Pengguna memiliki sesi login aktif dan dapat mengakses fitur inti.",
-  },
-  {
-    kode: "UC-03",
-    nama: "Login Google",
-    aktor: "Pengguna, Google OAuth 2.0",
-    deskripsi:
-      "Pengguna masuk ke sistem menggunakan akun Google melalui protokol OAuth 2.0.",
-    preCondition: "Pengguna memiliki akun Google yang aktif.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman login." },
-      { side: "aktor", text: "Menekan tombol Login dengan Google." },
-      { side: "sistem", text: "Mengarahkan pengguna ke halaman izin Google." },
-      { side: "aktor", text: "Memilih akun Google dan memberi izin." },
-      { side: "sistem", text: "Menerima persetujuan Google dan mengambil profil pengguna." },
-      { side: "sistem", text: "Mencari atau membuat akun berdasarkan email Google." },
-      { side: "sistem", text: "Menerbitkan sesi login dan mengarahkan ke Dashboard." },
-    ],
-    alt: [
-      { code: "4.a", text: "Pengguna menolak izin — sistem mengarahkan kembali ke /login?error=oauth." },
-    ],
-    postCondition: "Pengguna memiliki sesi login aktif melalui akun Google.",
-  },
-  {
-    kode: "UC-04",
-    nama: "Refresh Token",
-    aktor: "Pengguna",
-    deskripsi:
-      "Sistem memperbarui pasangan access token dan refresh token untuk memperpanjang sesi pengguna tanpa harus login ulang.",
-    preCondition: "Pengguna memiliki refresh token valid yang belum kadaluarsa.",
-    normal: [
-      { side: "aktor", text: "Mengirim permintaan refresh dengan refresh_token cookie." },
-      { side: "sistem", text: "Memvalidasi refresh_token pada tabel refresh_tokens." },
-      { side: "sistem", text: "Menghapus refresh_token lama dari basis data (rotasi)." },
-      { side: "sistem", text: "Menerbitkan pasangan token baru dan menyimpannya di basis data." },
-      { side: "sistem", text: "Mengirimkan token baru pada body response dan cookies." },
-    ],
-    alt: [
-      { code: "2.a", text: "Refresh token tidak valid atau telah kadaluarsa — sistem menolak dengan 401 Invalid or expired refresh token." },
-    ],
-    postCondition: "Sesi login pengguna diperpanjang dengan pasangan token baru.",
-  },
-  {
-    kode: "UC-05",
-    nama: "Logout",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna keluar dari sesi login yang sedang aktif.",
-    preCondition: "Pengguna memiliki sesi login aktif.",
-    normal: [
-      { side: "aktor", text: "Menekan tombol Sign out pada halaman Profile." },
-      { side: "sistem", text: "Menghapus refresh_token dari basis data." },
-      { side: "sistem", text: "Mengosongkan cookies access_token dan refresh_token." },
-      { side: "sistem", text: "Mengarahkan pengguna ke halaman login." },
-    ],
-    alt: [],
-    postCondition: "Sesi login pengguna berakhir dan cookies terhapus.",
-  },
-  {
-    kode: "UC-06",
-    nama: "Membuat Board",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna membuat Board baru untuk mengelompokkan tugas berdasarkan mata kuliah atau kebutuhan tertentu.",
-    preCondition: "Pengguna telah login dan berada pada halaman Workspace atau Dashboard.",
-    normal: [
-      { side: "aktor", text: "Menekan tombol New board." },
-      { side: "sistem", text: "Menampilkan modal pembuatan Board." },
-      { side: "aktor", text: "Mengisi nama Board dan menekan Simpan." },
-      { side: "sistem", text: "Memvalidasi nama Board (1–100 karakter)." },
-      { side: "sistem", text: "Membuat Board baru beserta 3 kolom default (Todo, Doing, Done)." },
-      { side: "sistem", text: "Mengarahkan pengguna ke halaman Board yang baru dibuat." },
-    ],
-    alt: [
-      { code: "4.a", text: "Nama Board kosong atau melebihi 100 karakter — sistem menampilkan pesan kesalahan validasi." },
-    ],
-    postCondition: "Board baru tersimpan di basis data beserta 3 kolom default.",
-  },
-  {
-    kode: "UC-07",
-    nama: "Melihat Daftar Board",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna melihat daftar seluruh Board yang dimilikinya.",
-    preCondition: "Pengguna telah login.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Workspace." },
-      { side: "sistem", text: "Mengambil daftar Board milik pengguna dari basis data." },
-      { side: "sistem", text: "Menampilkan grid kartu Board terurut berdasarkan waktu pembaruan." },
-    ],
-    alt: [
-      { code: "3.a", text: "Pengguna belum memiliki Board — sistem menampilkan empty state dengan ajakan membuat Board baru." },
-    ],
-    postCondition: "Daftar Board pengguna tampil pada halaman Workspace.",
-  },
-  {
-    kode: "UC-08",
-    nama: "Membuka Board",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna membuka Board tertentu untuk melihat detail dan tugas-tugas di dalamnya.",
-    preCondition: "Pengguna telah login dan Board yang dituju milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Menekan kartu Board di halaman Workspace." },
-      { side: "sistem", text: "Mengambil detail Board beserta seluruh kolom dan tugas." },
-      { side: "sistem", text: "Menampilkan halaman Kanban Board." },
-    ],
-    alt: [
-      { code: "2.a", text: "Board tidak ditemukan — sistem menampilkan pesan Board not found." },
-      { code: "2.b", text: "Board bukan milik pengguna — sistem menampilkan pesan Forbidden." },
-    ],
-    postCondition: "Halaman Kanban Board terbuka dengan tampilan kolom dan tugas.",
-  },
-  {
-    kode: "UC-09",
-    nama: "Mengubah Nama Board",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna mengubah nama Board yang dimilikinya.",
-    preCondition: "Pengguna telah login dan Board milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Memilih menu Rename board." },
-      { side: "sistem", text: "Menampilkan modal pergantian nama dengan nama saat ini." },
-      { side: "aktor", text: "Mengisi nama baru dan menekan Save changes." },
-      { side: "sistem", text: "Memvalidasi nama dan kepemilikan Board." },
-      { side: "sistem", text: "Memperbarui nama Board di basis data." },
-      { side: "sistem", text: "Memperbarui header Board dan daftar Workspace." },
-    ],
-    alt: [
-      { code: "4.a", text: "Nama tidak valid — sistem menampilkan pesan kesalahan validasi." },
-      { code: "4.b", text: "Board bukan milik pengguna — sistem menolak dengan pesan Forbidden." },
-    ],
-    postCondition: "Nama Board diperbarui pada basis data dan tampilan.",
-  },
-  {
-    kode: "UC-10",
-    nama: "Menghapus Board",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna menghapus Board beserta seluruh isinya.",
-    preCondition: "Pengguna telah login dan Board milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Memilih menu Delete board." },
-      { side: "sistem", text: "Menampilkan dialog konfirmasi penghapusan." },
-      { side: "aktor", text: "Mengonfirmasi penghapusan." },
-      { side: "sistem", text: "Memvalidasi kepemilikan Board." },
-      { side: "sistem", text: "Menghapus Board beserta kolom, tugas, dan riwayat aktivitas secara cascade." },
-      { side: "sistem", text: "Mengarahkan pengguna kembali ke halaman Workspace." },
-    ],
-    alt: [
-      { code: "4.a", text: "Board bukan milik pengguna — sistem menolak dengan pesan Forbidden." },
-    ],
-    postCondition: "Board terhapus permanen beserta seluruh data terkait.",
-  },
-  {
-    kode: "UC-11",
-    nama: "Menambah Kolom",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna menambah kolom baru pada Board.",
-    preCondition: "Pengguna telah login dan berada pada halaman Kanban Board miliknya.",
-    normal: [
-      { side: "aktor", text: "Menekan tombol tambah kolom pada Kanban Board." },
-      { side: "sistem", text: "Menampilkan formulir kolom baru." },
-      { side: "aktor", text: "Mengisi nama kolom dan memilih tipe kolom." },
-      { side: "sistem", text: "Memvalidasi data dan menyimpan kolom baru di akhir daftar." },
-      { side: "sistem", text: "Menampilkan kolom baru pada Kanban Board." },
-    ],
-    alt: [
-      { code: "4.a", text: "Data tidak valid — sistem menampilkan pesan kesalahan validasi." },
-    ],
-    postCondition: "Kolom baru tersimpan dan tampil pada Kanban Board.",
-  },
-  {
-    kode: "UC-12",
-    nama: "Mengubah Kolom",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna mengubah nama atau tipe kolom pada Board.",
-    preCondition: "Pengguna telah login dan kolom milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Memilih menu Edit column." },
-      { side: "sistem", text: "Menampilkan formulir dengan data kolom saat ini." },
-      { side: "aktor", text: "Mengubah nama atau tipe kolom dan menekan Simpan." },
-      { side: "sistem", text: "Memvalidasi data dan memperbarui kolom di basis data." },
-      { side: "sistem", text: "Memperbarui tampilan kolom pada Kanban Board." },
-    ],
-    alt: [
-      { code: "4.a", text: "Data tidak valid — sistem menampilkan pesan kesalahan." },
-    ],
-    postCondition: "Data kolom diperbarui pada basis data dan tampilan.",
-  },
-  {
-    kode: "UC-13",
-    nama: "Menghapus Kolom",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna menghapus kolom dari Board beserta tugas di dalamnya.",
-    preCondition: "Pengguna telah login dan kolom milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Memilih menu Delete column." },
-      { side: "sistem", text: "Menampilkan dialog konfirmasi." },
-      { side: "aktor", text: "Mengonfirmasi penghapusan." },
-      { side: "sistem", text: "Memvalidasi kepemilikan kolom." },
-      { side: "sistem", text: "Menghapus kolom beserta seluruh tugas di dalamnya secara cascade." },
-      { side: "sistem", text: "Memperbarui tampilan Board." },
-    ],
-    alt: [
-      { code: "4.a", text: "Kolom bukan milik pengguna — sistem menolak dengan pesan Forbidden." },
-    ],
-    postCondition: "Kolom dan seluruh tugas di dalamnya terhapus permanen.",
-  },
-  {
-    kode: "UC-14",
-    nama: "Mengurutkan Ulang Kolom",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna mengubah urutan kolom pada Board melalui interaksi drag and drop.",
-    preCondition: "Pengguna telah login dan berada pada halaman Kanban Board miliknya.",
-    normal: [
-      { side: "aktor", text: "Menarik header kolom yang ingin dipindahkan." },
-      { side: "aktor", text: "Melepas kolom pada posisi baru." },
-      { side: "sistem", text: "Memperbarui posisi kolom pada basis data." },
-      { side: "sistem", text: "Memperbarui tampilan urutan kolom pada Board." },
-    ],
-    alt: [],
-    postCondition: "Urutan kolom pada Board diperbarui.",
-  },
-  {
-    kode: "UC-15",
-    nama: "Membuat Tugas",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna menambah tugas baru pada kolom Kanban Board.",
-    preCondition: "Pengguna telah login dan berada pada halaman Kanban Board miliknya.",
-    normal: [
-      { side: "aktor", text: "Menekan tombol + Add task pada kolom yang dituju." },
-      { side: "sistem", text: "Menampilkan modal Form Manajemen Tugas." },
-      { side: "aktor", text: "Mengisi judul, deskripsi, prioritas, tenggat, dan menekan Simpan." },
-      { side: "sistem", text: "Memvalidasi data dan kepemilikan kolom." },
-      { side: "sistem", text: "Menghitung prioritas efektif berdasarkan tenggat." },
-      { side: "sistem", text: "Menyimpan tugas baru di akhir kolom." },
-      { side: "sistem", text: "Mencatat aktivitas TASK_CREATED pada tabel activities." },
-      { side: "sistem", text: "Menambah kartu tugas pada tampilan Kanban Board." },
-    ],
-    alt: [
-      { code: "4.a", text: "Judul kosong atau data tidak valid — sistem menampilkan pesan kesalahan validasi." },
-      { code: "4.b", text: "Kolom tidak ditemukan atau bukan milik pengguna — sistem menolak dengan pesan yang sesuai." },
-    ],
-    postCondition: "Tugas baru tersimpan pada basis data dan tampil pada Kanban Board.",
-  },
-  {
-    kode: "UC-16",
-    nama: "Melihat Detail Tugas",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna melihat detail lengkap suatu tugas.",
-    preCondition: "Pengguna telah login dan tugas milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Menekan kartu tugas pada Kanban Board." },
-      { side: "sistem", text: "Mengambil detail tugas dari basis data." },
-      { side: "sistem", text: "Menampilkan Form Manajemen Tugas dalam mode penyuntingan berisi data tugas." },
-    ],
-    alt: [
-      { code: "2.a", text: "Tugas tidak ditemukan — sistem menampilkan pesan Task not found." },
-      { code: "2.b", text: "Tugas bukan milik pengguna — sistem menampilkan pesan Forbidden." },
-    ],
-    postCondition: "Detail tugas terlihat pada modal.",
-  },
-  {
-    kode: "UC-17",
-    nama: "Mengubah Tugas",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna mengubah data tugas (judul, deskripsi, prioritas, tenggat).",
-    preCondition: "Pengguna telah login dan tugas milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Membuka detail tugas." },
-      { side: "aktor", text: "Mengubah data pada Form Manajemen Tugas dan menekan Simpan." },
-      { side: "sistem", text: "Memvalidasi data dan kepemilikan tugas." },
-      { side: "sistem", text: "Menghitung ulang prioritas efektif bila tenggat atau prioritas berubah." },
-      { side: "sistem", text: "Memperbarui data tugas pada basis data." },
-      { side: "sistem", text: "Mencatat aktivitas TASK_UPDATED pada tabel activities." },
-      { side: "sistem", text: "Memperbarui kartu tugas pada Kanban Board." },
-    ],
-    alt: [
-      { code: "3.a", text: "Data tidak valid — sistem menampilkan pesan kesalahan validasi." },
-      { code: "3.b", text: "Tugas bukan milik pengguna — sistem menolak dengan pesan Forbidden." },
-    ],
-    postCondition: "Data tugas diperbarui pada basis data dan tampilan.",
-  },
-  {
-    kode: "UC-18",
-    nama: "Menghapus Tugas",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna menghapus tugas dari Kanban Board.",
-    preCondition: "Pengguna telah login dan tugas milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Membuka detail tugas." },
-      { side: "aktor", text: "Menekan tombol Hapus dan mengonfirmasi." },
-      { side: "sistem", text: "Memvalidasi kepemilikan tugas." },
-      { side: "sistem", text: "Menghapus tugas dan merapatkan posisi tugas lain di kolom." },
-      { side: "sistem", text: "Mencatat aktivitas TASK_DELETED." },
-      { side: "sistem", text: "Menghapus kartu tugas dari Kanban Board." },
-    ],
-    alt: [
-      { code: "3.a", text: "Tugas bukan milik pengguna — sistem menolak dengan pesan Forbidden." },
-    ],
-    postCondition: "Tugas terhapus permanen dari basis data.",
-  },
-  {
-    kode: "UC-19",
-    nama: "Memindahkan Antar Kolom",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna memindahkan tugas dari satu kolom ke kolom lain pada Board yang sama melalui drag and drop.",
-    preCondition: "Pengguna telah login dan tugas milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Menarik kartu tugas dari kolom asal." },
-      { side: "aktor", text: "Melepas kartu di kolom lain pada posisi tertentu." },
-      { side: "sistem", text: "Memvalidasi kepemilikan tugas dan kolom tujuan." },
-      { side: "sistem", text: "Merapatkan urutan tugas di kolom asal." },
-      { side: "sistem", text: "Menyiapkan ruang dan menyisipkan tugas pada kolom tujuan." },
-      { side: "sistem", text: "Mencatat aktivitas TASK_MOVED pada tabel activities." },
-      { side: "sistem", text: "Memperbarui tampilan kolom asal dan tujuan." },
-    ],
-    alt: [
-      { code: "3.a", text: "Kolom tujuan berada pada Board lain — sistem menolak dengan pesan Cannot move task to a column on another board." },
-      { code: "3.b", text: "Kolom tujuan tidak ditemukan — sistem menolak dengan pesan Column not found." },
-      { code: "3.c", text: "Tugas bukan milik pengguna — sistem menolak dengan pesan Forbidden." },
-    ],
-    postCondition: "Tugas berpindah ke kolom tujuan dan aktivitas tercatat.",
-  },
-  {
-    kode: "UC-20",
-    nama: "Mengurutkan Ulang Tugas",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna mengubah urutan tugas dalam kolom yang sama melalui drag and drop.",
-    preCondition: "Pengguna telah login dan tugas milik pengguna.",
-    normal: [
-      { side: "aktor", text: "Menarik kartu tugas dalam kolom yang sama." },
-      { side: "aktor", text: "Melepas kartu pada posisi baru." },
-      { side: "sistem", text: "Menggeser posisi tugas lain untuk memberi ruang." },
-      { side: "sistem", text: "Memperbarui posisi tugas pada basis data." },
-      { side: "sistem", text: "Mencatat aktivitas TASK_REORDERED pada tabel activities." },
-    ],
-    alt: [
-      { code: "2.a", text: "Posisi baru sama dengan posisi lama — sistem mengabaikan operasi tanpa perubahan dan tanpa aktivitas baru." },
-    ],
-    postCondition: "Urutan tugas dalam kolom diperbarui.",
-  },
-  {
-    kode: "UC-21",
-    nama: "Memantau Status Tugas",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna memantau posisi dan status tugas melalui tampilan Kanban Board.",
-    preCondition: "Pengguna telah login dan memiliki minimal satu tugas.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Kanban Board." },
-      { side: "sistem", text: "Menampilkan seluruh kolom dan kartu tugas." },
-      { side: "aktor", text: "Melihat posisi tugas di kolom Todo, Doing, atau Done." },
-    ],
-    alt: [],
-    postCondition: "Pengguna memahami status pengerjaan tiap tugas.",
-  },
-  {
-    kode: "UC-22",
-    nama: "Dashboard",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna melihat ringkasan produktivitas pada halaman Dashboard.",
-    preCondition: "Pengguna telah login.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Dashboard." },
-      { side: "sistem", text: "Mengambil statistik agregat pengguna dan daftar Board terbaru." },
-      { side: "sistem", text: "Menampilkan sapaan, kartu statistik, grafik tren dan distribusi status, serta daftar Board terbaru." },
-    ],
-    alt: [],
-    postCondition: "Ringkasan produktivitas terlihat pada halaman Dashboard.",
-  },
-  {
-    kode: "UC-23",
-    nama: "Analitik",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna melihat analitik produktivitas dengan pemfilteran per-Board dan rentang waktu.",
-    preCondition: "Pengguna telah login.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Analytics." },
-      { side: "aktor", text: "Memilih Board dan rentang waktu (7, 14, atau 30 hari)." },
-      { side: "sistem", text: "Mengambil data analitik sesuai filter." },
-      { side: "sistem", text: "Menampilkan kartu statistik dan grafik tren serta distribusi status." },
-    ],
-    alt: [],
-    postCondition: "Data analitik sesuai filter terlihat pada halaman Analytics.",
-  },
-  {
-    kode: "UC-24",
-    nama: "Riwayat Aktivitas",
-    aktor: "Pengguna",
-    deskripsi:
-      "Pengguna melihat riwayat aktivitas pekerjaannya pada sistem berupa garis waktu dan insight.",
-    preCondition: "Pengguna telah login.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Activities." },
-      { side: "sistem", text: "Mengambil daftar aktivitas terurut terbaru." },
-      { side: "sistem", text: "Menampilkan kartu insight, filter, garis waktu, heatmap 8 minggu, distribusi aksi, dan distribusi per-Board." },
-    ],
-    alt: [
-      { code: "2.a", text: "Pengguna belum melakukan aktivitas — sistem menampilkan empty state." },
-    ],
-    postCondition: "Riwayat aktivitas terlihat pada halaman Activities.",
-  },
-  {
-    kode: "UC-25",
-    nama: "Memperbarui Profil",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna mengubah data profilnya (nama).",
-    preCondition: "Pengguna telah login.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Profile." },
-      { side: "aktor", text: "Mengubah nama pada Form Profil." },
-      { side: "aktor", text: "Menekan tombol Simpan." },
-      { side: "sistem", text: "Memvalidasi data profil." },
-      { side: "sistem", text: "Memperbarui nama pengguna pada basis data." },
-    ],
-    alt: [
-      { code: "4.a", text: "Data tidak valid — sistem menampilkan pesan kesalahan." },
-    ],
-    postCondition: "Data profil pengguna diperbarui pada basis data.",
-  },
-  {
-    kode: "UC-26",
-    nama: "Mengubah Kata Sandi",
-    aktor: "Pengguna",
-    deskripsi: "Pengguna mengubah kata sandi akunnya.",
-    exception:
-      "Akun yang didaftarkan melalui Google (provider='google') tidak dapat mengubah kata sandi karena tidak memiliki kata sandi lokal.",
-    preCondition: "Pengguna telah login dengan akun yang didaftarkan melalui jalur email.",
-    normal: [
-      { side: "aktor", text: "Membuka halaman Profile." },
-      { side: "aktor", text: "Mengisi kata sandi lama dan kata sandi baru pada Form Ganti Kata Sandi." },
-      { side: "aktor", text: "Menekan tombol Simpan." },
-      { side: "sistem", text: "Memvalidasi kata sandi lama menggunakan bcrypt." },
-      { side: "sistem", text: "Mengamankan kata sandi baru dengan bcrypt dan menyimpannya." },
-    ],
-    alt: [
-      { code: "4.a", text: "Kata sandi lama salah — sistem menampilkan pesan kesalahan." },
-      { code: "4.b", text: "Akun terdaftar melalui Google — sistem menolak dengan pesan bahwa akun Google tidak dapat mengubah kata sandi." },
-    ],
-    postCondition: "Kata sandi pengguna diperbarui pada basis data.",
-  },
-];
+
+// ── 26 Use Case data (import dari uc-data.mjs) ────────────────────────────────
+import { useCases } from './uc-data.mjs';
 
 // ── Content: BAB IV ───────────────────────────────────────────────────────────
 push(h1("BAB IV"));
@@ -1043,68 +561,37 @@ useCases.forEach((uc, idx) => {
   push(makeUseCaseDetailTable(uc));
 });
 
-// 4.3.3 Activity Diagram
+// 4.3.3 Activity Diagram — 26 diagram, satu per Use Case
 push(h3("4.3.3 Activity Diagram"));
 push(
   para(
-    "*Activity Diagram* menggambarkan alur langkah kerja setiap fitur utama sistem secara berurutan, mulai dari aksi awal pengguna hingga akhir proses. Setiap diagram menggunakan dua *swimlane*, yaitu **User** untuk merepresentasikan tindakan pengguna dan **Sistem** untuk merepresentasikan pemrosesan sisi *backend* aplikasi. Berikut ini adalah *Activity Diagram* untuk lima fitur utama sistem TaskFlow.",
+    "*Activity Diagram* menggambarkan alur langkah kerja setiap *use case* secara berurutan, mulai dari aksi awal pengguna hingga akhir proses. Setiap diagram menggunakan dua *swimlane*, yaitu **User** untuk merepresentasikan tindakan pengguna dan **Sistem** untuk merepresentasikan pemrosesan sisi *backend* aplikasi. Setiap *use case* yang telah dijabarkan pada Sub-bab 4.3.2 memiliki satu *Activity Diagram* pendamping yang menggambarkan alur konkret dari skenario normal beserta cabang skenario alternatifnya. Berikut ini adalah 26 *Activity Diagram* yang berkorespondensi satu-persatu dengan 26 *use case* sistem TaskFlow.",
   ),
 );
 
-push(para("1. Activity Diagram Registrasi"));
-push(
-  para(
-    "*Activity Diagram* Registrasi menggambarkan alur pembuatan akun baru pada sistem, dimulai dari pengguna mengisi formulir registrasi hingga berhasil masuk ke *Dashboard*. Alur registrasi ditampilkan pada Gambar 4.2.",
-  ),
-);
-push(imageEmbed("fig_4_3_3_1_activity_registrasi.png", PORTRAIT_CONTENT_INCHES, "new"));
-push(figCaption("Gambar 4.2 Activity Diagram Registrasi"));
+useCases.forEach((uc, idx) => {
+  const num = String(idx + 1).padStart(2, "0");
+  const figNum = idx + 2; // Gambar 4.2 - 4.27 (Gambar 4.1 sudah untuk use case diagram)
+  const fileName = `fig_4_3_3_${num}_${uc.slug}.png`;
+  push(para(`${idx + 1}. Activity Diagram ${uc.nama}`));
+  push(
+    para(
+      `*Activity Diagram* ${uc.nama} menggambarkan alur langkah kerja *use case* ${uc.kode} (${uc.nama}) yang telah dijelaskan pada Sub-bab 4.3.2. Alur ini menggambarkan interaksi antara pengguna dan sistem berdasarkan skenario normal *use case* tersebut, dengan sisipan titik keputusan validasi untuk mencakup skenario alternatif yang mungkin terjadi. Alur *${uc.nama}* ditampilkan pada Gambar 4.${figNum}.`,
+    ),
+  );
+  push(imageEmbed(fileName, PORTRAIT_CONTENT_INCHES, "new"));
+  push(figCaption(`Gambar 4.${figNum} Activity Diagram ${uc.nama}`));
+});
 
-push(para("2. Activity Diagram Login"));
-push(
-  para(
-    "*Activity Diagram* Login menggambarkan alur autentikasi pengguna dengan dua jalur yang tersedia, yaitu jalur berbasis email dan kata sandi maupun jalur berbasis *Google OAuth 2.0*. Alur *login* ditampilkan pada Gambar 4.3.",
-  ),
-);
-push(imageEmbed("fig_4_3_3_2_activity_login.png", PORTRAIT_CONTENT_INCHES, "new"));
-push(figCaption("Gambar 4.3 Activity Diagram Login"));
-
-push(para("3. Activity Diagram Kelola Workspace"));
-push(
-  para(
-    "*Activity Diagram* Kelola *Workspace* menggambarkan alur pembuatan, penyuntingan nama, dan penghapusan *Board*. Alur ini menampilkan pemilihan operasi di awal, yang kemudian bercabang ke logika masing-masing sebelum kembali menyatu pada pembaruan tampilan. Alur kelola *Workspace* ditampilkan pada Gambar 4.4.",
-  ),
-);
-push(imageEmbed("fig_4_3_3_3_activity_kelola_workspace.png", PORTRAIT_CONTENT_INCHES, "new"));
-push(figCaption("Gambar 4.4 Activity Diagram Kelola Workspace"));
-
-push(para("4. Activity Diagram Kelola Tugas"));
-push(
-  para(
-    "*Activity Diagram* Kelola Tugas menggambarkan alur CRUD tugas pada *Board*. Setelah pemilihan operasi dan validasi otorisasi, sistem menjalankan logika sesuai jenis operasi (Buat, Ubah, atau Hapus) serta mencatat aktivitas pada riwayat *Board*. Alur kelola tugas ditampilkan pada Gambar 4.5.",
-  ),
-);
-push(imageEmbed("fig_4_3_3_4_activity_kelola_tugas.png", PORTRAIT_CONTENT_INCHES, "new"));
-push(figCaption("Gambar 4.5 Activity Diagram Kelola Tugas"));
-
-push(para("5. Activity Diagram Perubahan Status Tugas"));
-push(
-  para(
-    "*Activity Diagram* Perubahan Status Tugas menggambarkan alur perpindahan tugas antar kolom pada *Kanban Board* maupun pengurutan ulang posisi tugas dalam kolom yang sama. Sistem membedakan kedua operasi tersebut melalui pengecekan apakah kolom tujuan sama dengan kolom asal. Alur perubahan status tugas ditampilkan pada Gambar 4.6.",
-  ),
-);
-push(imageEmbed("fig_4_3_3_5_activity_perubahan_status_tugas.png", PORTRAIT_CONTENT_INCHES, "new"));
-push(figCaption("Gambar 4.6 Activity Diagram Perubahan Status Tugas"));
-
-// 4.3.8 Class Diagram
+// 4.3.8 Class Diagram (Gambar 4.28)
 push(h3("4.3.8 Class Diagram"));
 push(
   para(
-    "*Class Diagram* menggambarkan struktur objek yang mendukung logika sistem beserta relasi antar objek. Kelas-kelas utama pada sistem TaskFlow meliputi *User* (pengguna), *RefreshToken* (sesi *login*), *Board* (*Workspace*), *Column* (kolom pada *Board*), *Task* (tugas), dan *Activity* (catatan aktivitas). Selain kelas-kelas tersebut, terdapat tiga enumerasi (*TaskPriority*, *ColumnType*, *ActivityAction*) yang membatasi nilai atribut tertentu. *Class Diagram* sistem TaskFlow ditampilkan pada Gambar 4.7.",
+    "*Class Diagram* menggambarkan struktur objek yang mendukung logika sistem beserta relasi antar objek. Kelas-kelas utama pada sistem TaskFlow meliputi *User* (pengguna), *RefreshToken* (sesi *login*), *Board* (*Workspace*), *Column* (kolom pada *Board*), *Task* (tugas), dan *Activity* (catatan aktivitas). Selain kelas-kelas tersebut, terdapat tiga enumerasi (*TaskPriority*, *ColumnType*, *ActivityAction*) yang membatasi nilai atribut tertentu. *Class Diagram* sistem TaskFlow ditampilkan pada Gambar 4.28.",
   ),
 );
-push(imageEmbed("fig_4_7_class_diagram.png", PORTRAIT_CONTENT_INCHES, "old"));
-push(figCaption("Gambar 4.7 Class Diagram Sistem TaskFlow"));
+push(imageEmbed("fig_4_7_class_diagram.png", PORTRAIT_CONTENT_INCHES, "new"));
+push(figCaption("Gambar 4.28 Class Diagram Sistem TaskFlow"));
 
 // ─── 4.4 Perancangan Basis Data ───────────────────────────────────────────────
 push(h2("4.4 Perancangan Basis Data"));
@@ -1117,11 +604,11 @@ push(
 push(h3("4.4.1 Entity Relationship Diagram"));
 push(
   para(
-    "*Entity Relationship Diagram* (ERD) menggambarkan relasi antar entitas beserta kardinalitasnya menggunakan notasi *Crow's Foot*. Sistem TaskFlow terdiri atas enam entitas utama, yaitu *users*, *refresh_tokens*, *boards*, *columns*, *tasks*, dan *activities*. Relasi antar entitas dirancang dengan mekanisme *cascade delete* pada relasi kepemilikan (*users* → *boards* → *columns* → *tasks*) untuk menjaga konsistensi data ketika entitas induk dihapus. Diagram ERD sistem TaskFlow ditampilkan pada Gambar 4.8.",
+    "*Entity Relationship Diagram* (ERD) menggambarkan relasi antar entitas beserta kardinalitasnya menggunakan notasi *Crow's Foot*. Sistem TaskFlow terdiri atas enam entitas utama, yaitu *users*, *refresh_tokens*, *boards*, *columns*, *tasks*, dan *activities*. Relasi antar entitas dirancang dengan mekanisme *cascade delete* pada relasi kepemilikan (*users* → *boards* → *columns* → *tasks*) untuk menjaga konsistensi data ketika entitas induk dihapus. Diagram ERD sistem TaskFlow ditampilkan pada Gambar 4.29.",
   ),
 );
-push(imageEmbed("fig_4_8_erd.png", PORTRAIT_CONTENT_INCHES, "old"));
-push(figCaption("Gambar 4.8 Entity Relationship Diagram Sistem TaskFlow"));
+push(imageEmbed("fig_4_8_erd.png", PORTRAIT_CONTENT_INCHES, "new"));
+push(figCaption("Gambar 4.29 Entity Relationship Diagram Sistem TaskFlow"));
 
 push(h3("4.4.2 Struktur Tabel"));
 push(
@@ -1250,35 +737,35 @@ push(
 push(h3("4.5.1 Halaman Registrasi"));
 push(
   para(
-    "Halaman Registrasi bertujuan menyediakan formulir pembuatan akun baru bagi pengunjung yang belum memiliki akun pada sistem TaskFlow. Komponen utama halaman ini terdiri atas judul halaman, *field* nama, *field* email, *field* kata sandi, tombol *Daftar* sebagai aksi utama, serta tautan menuju halaman *Login* bagi pengunjung yang telah memiliki akun. Rancangan visual halaman menempatkan formulir pada bagian tengah layar dengan ukuran yang cukup untuk terlihat pada perangkat *desktop* maupun *mobile*. Validasi *inline* ditampilkan pada tiap *field* sesuai ketentuan (nama 3–30 karakter alfanumerik dan garis bawah, email berformat valid, kata sandi minimal 8 karakter) untuk memberi umpan balik segera kepada pengguna sebelum permintaan dikirim ke sistem. Rancangan Halaman Registrasi ditampilkan pada Gambar 4.9.",
+    "Halaman Registrasi bertujuan menyediakan formulir pembuatan akun baru bagi pengunjung yang belum memiliki akun pada sistem TaskFlow. Komponen utama halaman ini terdiri atas judul halaman, *field* nama, *field* email, *field* kata sandi, tombol *Daftar* sebagai aksi utama, serta tautan menuju halaman *Login* bagi pengunjung yang telah memiliki akun. Rancangan visual halaman menempatkan formulir pada bagian tengah layar dengan ukuran yang cukup untuk terlihat pada perangkat *desktop* maupun *mobile*. Validasi *inline* ditampilkan pada tiap *field* sesuai ketentuan (nama 3–30 karakter alfanumerik dan garis bawah, email berformat valid, kata sandi minimal 8 karakter) untuk memberi umpan balik segera kepada pengguna sebelum permintaan dikirim ke sistem. Rancangan Halaman Registrasi ditampilkan pada Gambar 4.30.",
   ),
 );
 
 push(h3("4.5.2 Halaman Login"));
 push(
   para(
-    "Halaman *Login* bertujuan menyediakan mekanisme masuk bagi pengguna yang telah memiliki akun. Halaman ini memuat dua jalur autentikasi yang berdampingan, yaitu formulir email dan kata sandi sebagai jalur utama, serta tombol *Login dengan Google* sebagai jalur alternatif menggunakan *Google OAuth 2.0*. Komponen utama halaman terdiri atas judul halaman, *field* email, *field* kata sandi, tombol *Masuk*, tombol *Login dengan Google*, serta tautan menuju halaman Registrasi. Pemisahan visual antara kedua jalur ditampilkan dengan pembatas horizontal berlabel *or* atau *atau* agar pengguna dapat memilih jalur dengan jelas. Rancangan Halaman *Login* ditampilkan pada Gambar 4.10.",
+    "Halaman *Login* bertujuan menyediakan mekanisme masuk bagi pengguna yang telah memiliki akun. Halaman ini memuat dua jalur autentikasi yang berdampingan, yaitu formulir email dan kata sandi sebagai jalur utama, serta tombol *Login dengan Google* sebagai jalur alternatif menggunakan *Google OAuth 2.0*. Komponen utama halaman terdiri atas judul halaman, *field* email, *field* kata sandi, tombol *Masuk*, tombol *Login dengan Google*, serta tautan menuju halaman Registrasi. Pemisahan visual antara kedua jalur ditampilkan dengan pembatas horizontal berlabel *or* atau *atau* agar pengguna dapat memilih jalur dengan jelas. Rancangan Halaman *Login* ditampilkan pada Gambar 4.31.",
   ),
 );
 
 push(h3("4.5.3 Halaman Workspace"));
 push(
   para(
-    "Halaman *Workspace* bertujuan menampilkan seluruh *Board* yang dimiliki pengguna beserta kontrol untuk melakukan operasi manajemen *Board* (buat, ubah nama, hapus). Komponen utama halaman terdiri atas *header* dengan judul halaman dan tombol *New Board*, kotak pencarian untuk menyaring *Board* berdasarkan nama, *grid* kartu *Board* dengan menu konteks pada tiap kartu untuk operasi *rename* dan *delete*, serta pesan *empty state* ketika pengguna belum memiliki *Board* sama sekali. Rancangan visual menggunakan *grid* responsif yang menyesuaikan jumlah kolom berdasarkan lebar layar. Rancangan Halaman *Workspace* ditampilkan pada Gambar 4.11.",
+    "Halaman *Workspace* bertujuan menampilkan seluruh *Board* yang dimiliki pengguna beserta kontrol untuk melakukan operasi manajemen *Board* (buat, ubah nama, hapus). Komponen utama halaman terdiri atas *header* dengan judul halaman dan tombol *New Board*, kotak pencarian untuk menyaring *Board* berdasarkan nama, *grid* kartu *Board* dengan menu konteks pada tiap kartu untuk operasi *rename* dan *delete*, serta pesan *empty state* ketika pengguna belum memiliki *Board* sama sekali. Rancangan visual menggunakan *grid* responsif yang menyesuaikan jumlah kolom berdasarkan lebar layar. Rancangan Halaman *Workspace* ditampilkan pada Gambar 4.32.",
   ),
 );
 
 push(h3("4.5.4 Halaman Kanban Board"));
 push(
   para(
-    "Halaman *Kanban Board* bertujuan menampilkan kolom-kolom status beserta kartu tugas pada satu *Board* yang dipilih, serta menyediakan interaksi *drag and drop* untuk perpindahan status dan pengurutan tugas. Komponen utama halaman terdiri atas *header* Board dengan nama *Board* dan tombol menu untuk operasi *Board* (ubah nama, hapus), area kolom-kolom yang tersusun horizontal, kartu tugas pada tiap kolom dengan indikator prioritas dan tenggat, tombol *Add task* pada setiap kolom, serta indikator visual saat kartu sedang ditarik. Rancangan visual mengedepankan kejelasan kolom-kolom sebagai wilayah *drop target* dengan jarak antar kolom yang cukup lebar. Rancangan Halaman *Kanban Board* ditampilkan pada Gambar 4.12.",
+    "Halaman *Kanban Board* bertujuan menampilkan kolom-kolom status beserta kartu tugas pada satu *Board* yang dipilih, serta menyediakan interaksi *drag and drop* untuk perpindahan status dan pengurutan tugas. Komponen utama halaman terdiri atas *header* Board dengan nama *Board* dan tombol menu untuk operasi *Board* (ubah nama, hapus), area kolom-kolom yang tersusun horizontal, kartu tugas pada tiap kolom dengan indikator prioritas dan tenggat, tombol *Add task* pada setiap kolom, serta indikator visual saat kartu sedang ditarik. Rancangan visual mengedepankan kejelasan kolom-kolom sebagai wilayah *drop target* dengan jarak antar kolom yang cukup lebar. Rancangan Halaman *Kanban Board* ditampilkan pada Gambar 4.33.",
   ),
 );
 
 push(h3("4.5.5 Form Manajemen Tugas"));
 push(
   para(
-    "Form Manajemen Tugas bertujuan menyediakan antarmuka penyuntingan data tugas, baik untuk membuat tugas baru maupun mengubah tugas yang sudah ada. Form ini ditampilkan dalam bentuk jendela *modal* di atas halaman *Kanban Board* sehingga pengguna tidak berpindah halaman. Komponen utama Form Manajemen Tugas terdiri atas *field* judul, *field* deskripsi, kontrol pemilihan prioritas dengan tiga pilihan (*Low*, *Medium*, *High*), kontrol pemilihan tenggat waktu, tombol *Simpan* dan *Batal* pada bagian bawah, serta tombol *Hapus* yang hanya muncul pada mode penyuntingan. Rancangan visual Form Manajemen Tugas ditampilkan pada Gambar 4.13.",
+    "Form Manajemen Tugas bertujuan menyediakan antarmuka penyuntingan data tugas, baik untuk membuat tugas baru maupun mengubah tugas yang sudah ada. Form ini ditampilkan dalam bentuk jendela *modal* di atas halaman *Kanban Board* sehingga pengguna tidak berpindah halaman. Komponen utama Form Manajemen Tugas terdiri atas *field* judul, *field* deskripsi, kontrol pemilihan prioritas dengan tiga pilihan (*Low*, *Medium*, *High*), kontrol pemilihan tenggat waktu, tombol *Simpan* dan *Batal* pada bagian bawah, serta tombol *Hapus* yang hanya muncul pada mode penyuntingan. Rancangan visual Form Manajemen Tugas ditampilkan pada Gambar 4.34.",
   ),
 );
 

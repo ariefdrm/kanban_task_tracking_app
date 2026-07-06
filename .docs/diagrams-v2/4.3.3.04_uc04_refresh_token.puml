@@ -1,0 +1,49 @@
+@startuml fig_4_3_3_04_uc04_refresh_token
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam defaultFontName "Times New Roman"
+skinparam nodesep 8
+skinparam ranksep 10
+skinparam padding 2
+skinparam roundCorner 4
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityArrowFontSize 10
+skinparam SwimlaneTitleFontSize 12
+skinparam NoteFontSize 10
+skinparam minClassWidth 0
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  ArrowColor #000000
+}
+
+|#FAFAFA|User|
+start
+:Mengirim permintaan refresh\ndengan refresh_token cookie.;
+|#F0F8FF|Sistem|
+:Memvalidasi refresh_token\npada tabel refresh_tokens.;
+note right
+  Alternatif kegagalan:
+  - Refresh token tidak valid atau telah kadaluarsa - sistem menolak dengan 401 Invalid or expired refresh token.
+end note
+
+if (Valid?) then (tidak)
+  :Mengirim pesan\nkesalahan yang sesuai;
+  |#FAFAFA|User|
+  :Melihat pesan kesalahan;
+  detach
+else (ya)
+endif
+
+:Menghapus refresh_token lama\ndari basis data (rotasi).;
+:Menerbitkan pasangan token\nbaru dan menyimpannya di\nbasis data.;
+:Mengirimkan token baru pada\nbody response dan cookies.;
+|#FAFAFA|User|
+stop
+
+@enduml
