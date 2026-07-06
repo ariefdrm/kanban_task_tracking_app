@@ -9,4 +9,4 @@ import { ColumnsService } from './columns.service';
   providers: [ColumnsService],
   exports: [ColumnsService],
 })
-export class ColumnsModule { }
+export class ColumnsModule {}

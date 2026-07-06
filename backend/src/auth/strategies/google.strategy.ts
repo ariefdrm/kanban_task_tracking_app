@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { Strategy, type Profile, type VerifyCallback } from 'passport-google-oauth20';
+import {
+  Strategy,
+  type Profile,
+  type VerifyCallback,
+} from 'passport-google-oauth20';
 import { AuthService } from '../auth.service';
 import { googleOAuthConstants } from '../contants';
 
@@ -25,7 +29,10 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   ): Promise<void> {
     const email = profile.emails?.[0]?.value;
     if (!email) {
-      done(new Error('Google account did not provide an email address'), undefined);
+      done(
+        new Error('Google account did not provide an email address'),
+        undefined,
+      );
       return;
     }
 

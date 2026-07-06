@@ -11,7 +11,10 @@ describe('AnalyticsService', () => {
   beforeEach(async () => {
     prisma = createPrismaMock();
     const module: TestingModule = await Test.createTestingModule({
-      providers: [AnalyticsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        AnalyticsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
     service = module.get(AnalyticsService);
   });
@@ -23,7 +26,9 @@ describe('AnalyticsService', () => {
 
       const result = await service.summary('u1');
 
-      expect(prisma.board.count).toHaveBeenCalledWith({ where: { userId: 'u1' } });
+      expect(prisma.board.count).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+      });
       expect(result).toEqual({
         totalBoards: 2,
         totalTasks: 5,
@@ -41,12 +46,16 @@ describe('AnalyticsService', () => {
 
     it('enforces ownership when a boardId is supplied', async () => {
       prisma.board.findUnique.mockResolvedValue({ userId: 'other' });
-      await expect(service.summary('u1', 'b1')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.summary('u1', 'b1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
 
     it('throws NotFound for an unknown boardId', async () => {
       prisma.board.findUnique.mockResolvedValue(null);
-      await expect(service.summary('u1', 'bX')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.summary('u1', 'bX')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 

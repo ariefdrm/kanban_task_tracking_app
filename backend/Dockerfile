@@ -16,9 +16,9 @@ COPY . .
 # NestJS sourceRoot="src" → output lands in dist/ (not dist/src/).
 # The compiled import "../generated/prisma/client" from dist/prisma/* therefore
 # resolves to dist/generated/prisma — copy the generated JS client there.
-RUN bunx prisma generate
-RUN bun run build
-RUN cp -r src/generated dist/generated
+RUN bunx prisma generate && \
+  bun run build && \
+  cp -r src/generated dist/generated
 
 # ─── Stage 3: Production ──────────────────────────────────────────────────────
 FROM docker.io/oven/bun:1-alpine AS production

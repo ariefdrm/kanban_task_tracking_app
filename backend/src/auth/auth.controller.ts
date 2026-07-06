@@ -1,6 +1,25 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Ip, Headers, Res, Get, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Headers,
+  Res,
+  Get,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth, ApiExcludeEndpoint } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiCookieAuth,
+  ApiExcludeEndpoint,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDTO } from './dto/login.dto';
 import { RegisterDTO } from './dto/register.dto';
@@ -15,47 +34,55 @@ const REFRESH_TOKEN_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-  ) { }
+  constructor(private readonly authService: AuthService) {}
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Register a new user' })
-  @ApiResponse({ status: 201, description: 'User registered, tokens set as cookies' })
+  @ApiResponse({
+    status: 201,
+    description: 'User registered, tokens set as cookies',
+  })
   @ApiResponse({ status: 400, description: 'Validation error' })
   async register(
     @Res({ passthrough: true }) res: Response,
     @Body() dto: RegisterDTO,
     @Ip() ip: string,
-    @Headers('user-agent') userAgent: string
+    @Headers('user-agent') userAgent: string,
   ) {
     const result = await this.authService.register(dto, userAgent, ip);
-    this.setAuthCookies(res, result.data.user.tokens)
+    this.setAuthCookies(res, result.data.user.tokens);
     return result;
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Log in and receive tokens' })
-  @ApiResponse({ status: 200, description: 'Login successful, tokens returned and set as cookies' })
+  @ApiResponse({
+    status: 200,
+    description: 'Login successful, tokens returned and set as cookies',
+  })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
   async login(
     @Res({ passthrough: true }) res: Response,
     @Body() dto: LoginDTO,
     @Ip() ip: string,
-    @Headers('user-agent') userAgent: string
+    @Headers('user-agent') userAgent: string,
   ) {
-    const { refreshToken, accessToken } = await this.authService.login(dto, userAgent, ip)
+    const { refreshToken, accessToken } = await this.authService.login(
+      dto,
+      userAgent,
+      ip,
+    );
 
-    this.setAuthCookies(res, { accessToken, refreshToken })
+    this.setAuthCookies(res, { accessToken, refreshToken });
 
     return {
       data: {
         accessToken,
-        refreshToken
-      }
-    }
+        refreshToken,
+      },
+    };
   }
 
   @Post('refresh')
@@ -68,20 +95,25 @@ export class AuthController {
     @Cookie('refresh_token') getRefreshToken: string,
     @Res({ passthrough: true }) res: Response,
     @Ip() ip: string,
-    @Headers('user-agent') userAgent: string
+    @Headers('user-agent') userAgent: string,
   ) {
-    if (!getRefreshToken) throw new UnauthorizedException('Refresh token missing')
+    if (!getRefreshToken)
+      throw new UnauthorizedException('Refresh token missing');
 
-    const { refreshToken, accessToken } = await this.authService.refresh(getRefreshToken, userAgent, ip);
+    const { refreshToken, accessToken } = await this.authService.refresh(
+      getRefreshToken,
+      userAgent,
+      ip,
+    );
 
-    this.setAuthCookies(res, { accessToken, refreshToken })
+    this.setAuthCookies(res, { accessToken, refreshToken });
 
     return {
       data: {
         accessToken,
-        refreshToken
-      }
-    }
+        refreshToken,
+      },
+    };
   }
 
   @Post('logout')
@@ -93,13 +125,17 @@ export class AuthController {
     @Cookie('refresh_token') refreshToken: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.logout(refreshToken)
+    const result = await this.authService.logout(refreshToken);
 
-    const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, path: '/' }
-    res.clearCookie('access_token', cookieOptions)
-    res.clearCookie('refresh_token', cookieOptions)
+    const cookieOptions = {
+      httpOnly: true,
+      sameSite: 'lax' as const,
+      path: '/',
+    };
+    res.clearCookie('access_token', cookieOptions);
+    res.clearCookie('refresh_token', cookieOptions);
 
-    return result
+    return result;
   }
 
   @Get('me')
@@ -107,10 +143,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Get current user from access_token cookie' })
   @ApiResponse({ status: 200, description: 'Current user data' })
   @ApiResponse({ status: 401, description: 'Not authenticated' })
-  me(
-    @Cookie('access_token') accessToken: string
-  ) {
-    return this.authService.me(accessToken)
+  me(@Cookie('access_token') accessToken: string) {
+    return this.authService.me(accessToken);
   }
 
   @Get('google')
@@ -118,7 +152,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Start Google OAuth login (redirects to Google)' })
   // The guard redirects to Google; this handler is never actually reached.
   googleAuth() {
-    return
+    return;
   }
 
   @Get('google/callback')
@@ -131,12 +165,16 @@ export class AuthController {
     @Headers('user-agent') userAgent: string,
   ) {
     try {
-      const user = req.user as { id: string; email: string; name: string | null }
-      const tokens = await this.authService.googleLogin(user, userAgent, ip)
-      this.setAuthCookies(res, tokens)
-      res.redirect(`${googleOAuthConstants.frontendUrl}/dashboard`)
+      const user = req.user as {
+        id: string;
+        email: string;
+        name: string | null;
+      };
+      const tokens = await this.authService.googleLogin(user, userAgent, ip);
+      this.setAuthCookies(res, tokens);
+      res.redirect(`${googleOAuthConstants.frontendUrl}/dashboard`);
     } catch {
-      res.redirect(`${googleOAuthConstants.frontendUrl}/login?error=oauth`)
+      res.redirect(`${googleOAuthConstants.frontendUrl}/login?error=oauth`);
     }
   }
 
@@ -148,11 +186,11 @@ export class AuthController {
       httpOnly: true,
       sameSite: 'lax',
       maxAge: ACCESS_TOKEN_MAX_AGE,
-    })
+    });
     res.cookie('refresh_token', tokens.refreshToken, {
       httpOnly: true,
       sameSite: 'lax',
       maxAge: REFRESH_TOKEN_MAX_AGE,
-    })
+    });
   }
 }

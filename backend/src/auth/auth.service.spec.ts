@@ -41,10 +41,14 @@ describe('AuthService', () => {
 
   describe('register', () => {
     it('hashes the password, creates the user and returns tokens', async () => {
-      prisma.user.create.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A' });
+      prisma.user.create.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'A',
+      });
 
       const result = await service.register(
-        { name: 'A', email: 'a@b.com', password: 'plain' } as never,
+        { name: 'A', email: 'a@b.com', password: 'plain' },
         'agent',
         '1.1.1.1',
       );
@@ -64,7 +68,11 @@ describe('AuthService', () => {
     it('throws ConflictException on duplicate', async () => {
       prisma.user.create.mockRejectedValue(new Error('unique'));
       await expect(
-        service.register({ email: 'a@b.com', password: 'x' } as never, 'a', 'i'),
+        service.register(
+          { email: 'a@b.com', password: 'x' } as never,
+          'a',
+          'i',
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
     });
   });
@@ -73,23 +81,31 @@ describe('AuthService', () => {
     it('throws when the email is unknown', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       await expect(
-        service.login({ email: 'x@y.com', password: 'p' } as never, 'a', 'i'),
-      ).rejects.toBeInstanceOf(ConflictException);
+        service.login({ email: 'x@y.com', password: 'p' }, 'a', 'i'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('rejects OAuth-only accounts (null password)', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'g@x.com', password: null });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'g@x.com',
+        password: null,
+      });
       await expect(
-        service.login({ email: 'g@x.com', password: 'p' } as never, 'a', 'i'),
+        service.login({ email: 'g@x.com', password: 'p' }, 'a', 'i'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(compare).not.toHaveBeenCalled();
     });
 
     it('rejects an invalid password', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', password: 'hash' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        password: 'hash',
+      });
       compare.mockResolvedValue(false);
       await expect(
-        service.login({ email: 'a@b.com', password: 'wrong' } as never, 'a', 'i'),
+        service.login({ email: 'a@b.com', password: 'wrong' }, 'a', 'i'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
@@ -101,7 +117,7 @@ describe('AuthService', () => {
         password: 'hash',
       });
       const result = await service.login(
-        { email: 'a@b.com', password: 'right' } as never,
+        { email: 'a@b.com', password: 'right' },
         'a',
         'i',
       );
@@ -111,10 +127,18 @@ describe('AuthService', () => {
   });
 
   describe('validateGoogleUser', () => {
-    const profile = { googleId: 'g1', email: 'a@b.com', name: 'A', avatarUrl: 'pic' };
+    const profile = {
+      googleId: 'g1',
+      email: 'a@b.com',
+      name: 'A',
+      avatarUrl: 'pic',
+    };
 
     it('returns the existing user matched by googleId', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'u1', googleId: 'g1' });
+      prisma.user.findUnique.mockResolvedValueOnce({
+        id: 'u1',
+        googleId: 'g1',
+      });
       const user = await service.validateGoogleUser(profile);
       expect(user).toEqual({ id: 'u1', googleId: 'g1' });
       expect(prisma.user.update).not.toHaveBeenCalled();
@@ -124,7 +148,12 @@ describe('AuthService', () => {
     it('links to an existing account matched by email', async () => {
       prisma.user.findUnique
         .mockResolvedValueOnce(null) // by googleId
-        .mockResolvedValueOnce({ id: 'u1', email: 'a@b.com', name: null, avatarUrl: null }); // by email
+        .mockResolvedValueOnce({
+          id: 'u1',
+          email: 'a@b.com',
+          name: null,
+          avatarUrl: null,
+        }); // by email
       prisma.user.update.mockResolvedValue({ id: 'u1', googleId: 'g1' });
 
       await service.validateGoogleUser(profile);
@@ -175,11 +204,17 @@ describe('AuthService', () => {
         userId: 'u1',
         expiresAt: new Date(Date.now() + 100000),
       });
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'A',
+      });
 
       const result = await service.refresh('old', 'a', 'i');
 
-      expect(prisma.refreshToken.delete).toHaveBeenCalledWith({ where: { token: 'old' } });
+      expect(prisma.refreshToken.delete).toHaveBeenCalledWith({
+        where: { token: 'old' },
+      });
       expect(result).toEqual({ accessToken: 'token', refreshToken: 'token' });
     });
   });
@@ -187,7 +222,9 @@ describe('AuthService', () => {
   describe('logout', () => {
     it('deletes the refresh token when present', async () => {
       await service.logout('tok');
-      expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { token: 'tok' } });
+      expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
+        where: { token: 'tok' },
+      });
     });
 
     it('is a no-op when no token is given', async () => {
@@ -199,19 +236,31 @@ describe('AuthService', () => {
   describe('me', () => {
     it('returns the user for a valid token', async () => {
       jwt.verifyAsync.mockResolvedValue({ sub: 'u1' });
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A' });
-      await expect(service.me('tok')).resolves.toEqual({ id: 'u1', email: 'a@b.com', name: 'A' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'A',
+      });
+      await expect(service.me('tok')).resolves.toEqual({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'A',
+      });
     });
 
     it('throws when the token is invalid', async () => {
       jwt.verifyAsync.mockRejectedValue(new Error('bad'));
-      await expect(service.me('tok')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.me('tok')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
     });
 
     it('throws when the user no longer exists', async () => {
       jwt.verifyAsync.mockResolvedValue({ sub: 'gone' });
       prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.me('tok')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.me('tok')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
     });
   });
 });

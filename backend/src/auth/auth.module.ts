@@ -33,10 +33,16 @@ const googleStrategyProvider = {
     PrismaModule,
     JwtModule.register({
       secret: jwtContants.secret,
-      signOptions: { expiresIn: jwtContants.accessTokenTtl }
+      signOptions: { expiresIn: jwtContants.accessTokenTtl },
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PrismaService, LocalStrategy, JwtStrategy, googleStrategyProvider],
+  providers: [
+    AuthService,
+    PrismaService,
+    LocalStrategy,
+    JwtStrategy,
+    googleStrategyProvider,
+  ],
 })
-export class AuthModule { }
+export class AuthModule {}

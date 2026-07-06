@@ -47,8 +47,16 @@ describe('AuthController', () => {
     const out = await controller.register(res, {} as never, 'ip', 'agent');
 
     expect(out).toBe(result);
-    expect(res.cookie).toHaveBeenCalledWith('access_token', 'a', expect.objectContaining({ httpOnly: true }));
-    expect(res.cookie).toHaveBeenCalledWith('refresh_token', 'r', expect.objectContaining({ httpOnly: true }));
+    expect(res.cookie).toHaveBeenCalledWith(
+      'access_token',
+      'a',
+      expect.objectContaining({ httpOnly: true }),
+    );
+    expect(res.cookie).toHaveBeenCalledWith(
+      'refresh_token',
+      'r',
+      expect.objectContaining({ httpOnly: true }),
+    );
   });
 
   it('login sets cookies and returns tokens in the body', async () => {
@@ -76,20 +84,30 @@ describe('AuthController', () => {
     await controller.logout('tok', res);
 
     expect(auth.logout).toHaveBeenCalledWith('tok');
-    expect(res.clearCookie).toHaveBeenCalledWith('access_token', expect.any(Object));
-    expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', expect.any(Object));
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'access_token',
+      expect.any(Object),
+    );
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'refresh_token',
+      expect.any(Object),
+    );
   });
 
   it('google callback issues tokens and redirects to the dashboard', async () => {
     auth.googleLogin.mockResolvedValue({ accessToken: 'a', refreshToken: 'r' });
-    const req = { user: { id: 'u1', email: 'a@b.com', name: 'A' } } as unknown as Request;
+    const req = {
+      user: { id: 'u1', email: 'a@b.com', name: 'A' },
+    } as unknown as Request;
     const res = mockRes();
 
     await controller.googleAuthCallback(req, res, 'ip', 'agent');
 
     expect(auth.googleLogin).toHaveBeenCalledWith(req.user, 'agent', 'ip');
     expect(res.cookie).toHaveBeenCalledTimes(2);
-    expect(res.redirect).toHaveBeenCalledWith(`${googleOAuthConstants.frontendUrl}/dashboard`);
+    expect(res.redirect).toHaveBeenCalledWith(
+      `${googleOAuthConstants.frontendUrl}/dashboard`,
+    );
   });
 
   it('google callback redirects to the login error page on failure', async () => {
@@ -99,7 +117,9 @@ describe('AuthController', () => {
 
     await controller.googleAuthCallback(req, res, 'ip', 'agent');
 
-    expect(res.redirect).toHaveBeenCalledWith(`${googleOAuthConstants.frontendUrl}/login?error=oauth`);
+    expect(res.redirect).toHaveBeenCalledWith(
+      `${googleOAuthConstants.frontendUrl}/login?error=oauth`,
+    );
   });
 
   it('me delegates to the service', () => {

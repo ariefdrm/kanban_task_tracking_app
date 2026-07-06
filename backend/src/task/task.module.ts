@@ -10,4 +10,4 @@ import { PriorityEscalationService } from './priority-escalation.service';
   controllers: [TaskController],
   providers: [TaskService, PriorityEscalationService],
 })
-export class TaskModule { }
+export class TaskModule {}

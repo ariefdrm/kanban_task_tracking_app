@@ -19,7 +19,10 @@ export class CreateTaskDto {
   @Length(1, 200)
   title: string;
 
-  @ApiPropertyOptional({ example: 'Implement OAuth and local login', maxLength: 2000 })
+  @ApiPropertyOptional({
+    example: 'Implement OAuth and local login',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @Length(0, 2000)

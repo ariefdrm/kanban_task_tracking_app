@@ -20,7 +20,7 @@ describe('ColumnsService', () => {
     it('rejects creating on a board owned by another user', async () => {
       prisma.board.findUnique.mockResolvedValue({ userId: 'other' });
       await expect(
-        service.create('u1', { boardId: 'b1', name: 'Todo' } as never),
+        service.create('u1', { boardId: 'b1', name: 'Todo' }),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
@@ -29,7 +29,7 @@ describe('ColumnsService', () => {
       prisma.column.count.mockResolvedValue(2);
       prisma.column.create.mockResolvedValue({ id: 'c1' });
 
-      await service.create('u1', { boardId: 'b1', name: 'Backlog' } as never);
+      await service.create('u1', { boardId: 'b1', name: 'Backlog' });
 
       expect(prisma.column.create).toHaveBeenCalledWith({
         data: { boardId: 'b1', name: 'Backlog', type: 'TODO', position: 2 },
@@ -41,14 +41,20 @@ describe('ColumnsService', () => {
     it('throws NotFound when the column is missing', async () => {
       prisma.column.findUnique.mockResolvedValue(null);
       await expect(
-        service.update('u1', 'c1', { name: 'x' } as never),
+        service.update('u1', 'c1', { name: 'x' }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('updates name and type for the owner', async () => {
-      prisma.column.findUnique.mockResolvedValue({ id: 'c1', board: { userId: 'u1' } });
+      prisma.column.findUnique.mockResolvedValue({
+        id: 'c1',
+        board: { userId: 'u1' },
+      });
       prisma.column.update.mockResolvedValue({ id: 'c1' });
-      await service.update('u1', 'c1', { name: 'Doing', type: 'IN_PROGRESS' } as never);
+      await service.update('u1', 'c1', {
+        name: 'Doing',
+        type: 'IN_PROGRESS',
+      } as never);
       expect(prisma.column.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
         data: { name: 'Doing', type: 'IN_PROGRESS' },
@@ -66,7 +72,9 @@ describe('ColumnsService', () => {
       });
       const result = await service.remove('u1', 'c1');
 
-      expect(prisma.column.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+      expect(prisma.column.delete).toHaveBeenCalledWith({
+        where: { id: 'c1' },
+      });
       expect(prisma.column.updateMany).toHaveBeenCalledWith({
         where: { boardId: 'b1', position: { gt: 1 } },
         data: { position: { decrement: 1 } },

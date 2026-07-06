@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityAction } from '../generated/prisma/enums';
 
@@ -11,9 +16,9 @@ interface LogParams {
 
 @Injectable()
 export class ActivitiesService {
-  private readonly logger = new Logger(ActivitiesService.name)
+  private readonly logger = new Logger(ActivitiesService.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async log({ boardId, action, taskId = null, metadata = null }: LogParams) {
     try {
@@ -24,9 +29,12 @@ export class ActivitiesService {
           taskId,
           metadata: metadata as any,
         },
-      })
+      });
     } catch (err) {
-      this.logger.error(`Failed to record activity ${action} for board ${boardId}`, err as Error)
+      this.logger.error(
+        `Failed to record activity ${action} for board ${boardId}`,
+        err as Error,
+      );
     }
   }
 
@@ -34,15 +42,15 @@ export class ActivitiesService {
     const board = await this.prisma.board.findUnique({
       where: { id: boardId },
       select: { userId: true },
-    })
-    if (!board) throw new NotFoundException('Board not found')
-    if (board.userId !== userId) throw new ForbiddenException('Forbidden')
+    });
+    if (!board) throw new NotFoundException('Board not found');
+    if (board.userId !== userId) throw new ForbiddenException('Forbidden');
 
     return this.prisma.activity.findMany({
       where: { boardId },
       orderBy: { createdAt: 'desc' },
       take: limit,
-    })
+    });
   }
 
   async listForUser(userId: string, limit = 100, cursor?: string) {
@@ -54,6 +62,6 @@ export class ActivitiesService {
       include: {
         board: { select: { id: true, name: true } },
       },
-    })
+    });
   }
 }
