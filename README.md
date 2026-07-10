@@ -116,6 +116,32 @@ kanban_task_tracking_app/
 Runs postgres + backend + frontend with source bind-mounted so your editor
 (Neovim, VS Code, whatever) triggers hot reload inside the container.
 
+The shortest path is the wrapper script — it auto-detects docker vs podman,
+copies `.env.dev` → `.env.development` on first run, and generates a random
+`JWT_SECRET`:
+
+```bash
+# Linux / WSL / macOS
+./scripts/dev.sh          # start (foreground)
+./scripts/dev.sh up -d    # start detached
+./scripts/dev.sh logs     # tail logs
+./scripts/dev.sh reset    # fresh DB
+./scripts/dev.sh down     # stop
+./scripts/dev.sh help     # all commands
+```
+
+```powershell
+# Windows (PowerShell 7+)
+scripts\dev.ps1
+scripts\dev.ps1 up -d
+scripts\dev.ps1 logs
+scripts\dev.ps1 reset
+scripts\dev.ps1 down
+scripts\dev.ps1 help
+```
+
+Or run compose directly if you prefer explicit commands:
+
 ```bash
 cp .env.dev .env.development
 
@@ -136,6 +162,8 @@ Prisma `migrate deploy` runs on backend container start. To generate a new
 migration during dev:
 
 ```bash
+./scripts/dev.sh migrate --name add_field
+# or directly
 docker compose -f compose.dev.yml exec backend bunx prisma migrate dev
 ```
 
