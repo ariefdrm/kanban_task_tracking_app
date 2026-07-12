@@ -61,4 +61,9 @@ if [ "${#remaining[@]}" -gt 0 ]; then
 fi
 
 echo ""
-echo "[setup] Ready. Next: docker compose up --build"
+echo "[setup] Ready. Start the stack with your container runtime:"
+echo "  Docker:  docker compose up --build"
+echo "  Podman:  podman-compose up --build"
+echo ""
+echo "[setup] Rootless Podman (or Windows/IIS) can't bind port 80 —"
+echo "        set HTTP_PORT=8080 in .env first (and update the localhost URLs)."

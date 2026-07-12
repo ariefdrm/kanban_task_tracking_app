@@ -81,4 +81,9 @@ if ($remaining.Count -gt 0) {
 }
 
 Write-Host ""
-Write-Host "[setup] Ready. Next: docker compose up --build" -ForegroundColor Green
+Write-Host "[setup] Ready. Start the stack with your container runtime:" -ForegroundColor Green
+Write-Host "  Docker:  docker compose up --build" -ForegroundColor Green
+Write-Host "  Podman:  podman-compose up --build" -ForegroundColor Green
+Write-Host ""
+Write-Host "[setup] On Windows, port 80 is often held by IIS/Hyper-V —" -ForegroundColor Yellow
+Write-Host "        set HTTP_PORT=8080 in .env first (and update the localhost URLs)." -ForegroundColor Yellow
