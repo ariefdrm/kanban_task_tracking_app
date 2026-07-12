@@ -38,7 +38,19 @@ export interface Column {
   position: number
   type: ColumnType
   boardId: string
+  // First page of tasks, ordered by position. The rest are loaded on demand
+  // via GET /tasks (infinite scroll) — see the board store's task paging.
   tasks?: Task[]
+  // Total task count in this column (from the board detail). Lets the UI show
+  // the real count and know whether more pages remain.
+  _count?: { tasks: number }
+}
+
+// Keyset-paginated page returned by GET /tasks?columnId=&cursor=&limit=
+export interface TaskPage {
+  items: Task[]
+  nextCursor: number | null
+  hasMore: boolean
 }
 
 export interface Board {

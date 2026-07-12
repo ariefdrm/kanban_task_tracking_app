@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
-import { MoreHorizontal, Plus, Pencil, Trash2 } from 'lucide-vue-next'
+import { MoreHorizontal, Plus, Pencil, Trash2, Loader2 } from 'lucide-vue-next'
 import type { Column, ColumnType, Task } from '~/types/api'
 
 const props = defineProps<{ column: Column }>()
@@ -33,7 +33,11 @@ const typeMeta: Record<ColumnType, { label: string; dot: string; accent: string 
 }
 
 const meta = computed(() => typeMeta[props.column.type])
-const count = computed(() => props.column.tasks?.length ?? 0)
+// Real total (loaded + not-yet-loaded), so the badge is honest even with
+// pages still unfetched.
+const total = computed(() => board.columnTotal(props.column.id))
+const hasMore = computed(() => board.columnHasMore(props.column.id))
+const loadingMore = computed(() => board.columnLoadingMore(props.column.id))
 
 const tasksList = computed({
   get: () => props.column.tasks ?? [],
@@ -69,6 +73,56 @@ function onAdd(e: SortableEvent) {
     .persistTaskMove(task.id, props.column.id, sourceColumnId, e.newIndex)
     .catch(() => {})
 }
+
+// ── Infinite scroll ─────────────────────────────────────────────────────────
+// The task list scrolls inside `scrollEl`. A sentinel sits at the bottom; when
+// it enters view we keep loading pages until it's pushed out or nothing remains
+// — this also fills short columns on first render without a manual scroll.
+const scrollEl = ref<HTMLElement | null>(null)
+const sentinelEl = ref<HTMLElement | null>(null)
+let observer: IntersectionObserver | null = null
+let filling = false
+
+const PREFETCH_PX = 200
+
+function sentinelWithinReach(): boolean {
+  const s = sentinelEl.value
+  const r = scrollEl.value
+  if (!s || !r) return false
+  return s.getBoundingClientRect().top <= r.getBoundingClientRect().bottom + PREFETCH_PX
+}
+
+async function fill() {
+  if (filling) return
+  filling = true
+  try {
+    while (
+      board.columnHasMore(props.column.id) &&
+      !board.columnLoadingMore(props.column.id) &&
+      sentinelWithinReach()
+    ) {
+      await board.loadMoreTasks(props.column.id)
+      await nextTick()
+    }
+  } finally {
+    filling = false
+  }
+}
+
+onMounted(() => {
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) void fill()
+    },
+    { root: scrollEl.value, rootMargin: `${PREFETCH_PX}px` },
+  )
+  if (sentinelEl.value) observer.observe(sentinelEl.value)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  observer = null
+})
 </script>
 
 <template>
@@ -89,7 +143,7 @@ function onAdd(e: SortableEvent) {
           </h3>
         </div>
       </div>
-      <span class="text-[11px] tabular text-ink-muted">{{ count }}</span>
+      <span class="text-[11px] tabular text-ink-muted">{{ total }}</span>
       <AppDropdown align="right" width="w-40">
         <template #trigger="{ toggle, open }">
           <button
@@ -129,7 +183,23 @@ function onAdd(e: SortableEvent) {
       </AppDropdown>
     </header>
 
-    <div class="relative flex-1 px-2.5 pb-2.5">
+    <!-- Add task — pinned above the scrolling list so it stays reachable no
+         matter how many tasks the column holds. -->
+    <div class="px-2.5 pb-1.5">
+      <button
+        type="button"
+        class="group/add flex w-full items-center justify-center gap-2 rounded-card border border-dashed border-border dark:border-border-dark px-2 py-2 text-xs text-ink-muted hover:border-ink/40 hover:bg-canvas hover:text-ink dark:hover:border-ink-dark/40 dark:hover:bg-canvas-dark dark:hover:text-ink-dark transition-colors"
+        @click="emit('addTask', column)"
+      >
+        <Plus class="h-3.5 w-3.5 transition-transform group-hover/add:rotate-90 duration-300 ease-out-expo" />
+        <span>Add task</span>
+      </button>
+    </div>
+
+    <div
+      ref="scrollEl"
+      class="min-h-0 max-h-[calc(100vh-17rem)] overflow-y-auto scrollbar-thin px-2.5 pb-2.5"
+    >
       <VueDraggable
         v-model="tasksList"
         :animation="180"
@@ -137,7 +207,7 @@ function onAdd(e: SortableEvent) {
         ghost-class="kanban-ghost"
         drag-class="kanban-drag"
         :data-column-id="column.id"
-        class="flex flex-col gap-2 min-h-[6rem] overflow-y-auto scrollbar-thin"
+        class="flex flex-col gap-2 min-h-[3rem]"
         @update="onUpdate"
         @add="onAdd"
       >
@@ -150,23 +220,22 @@ function onAdd(e: SortableEvent) {
       </VueDraggable>
 
       <p
-        v-if="!tasksList.length"
-        class="pointer-events-none absolute inset-x-2.5 top-0 rounded-card border border-dashed border-border dark:border-border-dark px-3 py-6 text-center text-[11px] text-ink-muted"
+        v-if="!tasksList.length && !hasMore && !loadingMore"
+        class="mt-1 rounded-card border border-dashed border-border dark:border-border-dark px-3 py-6 text-center text-[11px] text-ink-muted"
       >
-        Drop a task here, or add a new one below.
+        Drop a task here, or add one above.
       </p>
-    </div>
 
-    <footer class="px-2.5 pb-3 pt-1">
-      <button
-        type="button"
-        class="group/add flex w-full items-center gap-2 rounded-card px-2 py-2 text-xs text-ink-muted hover:bg-canvas hover:text-ink dark:hover:bg-canvas-dark dark:hover:text-ink-dark transition-colors"
-        @click="emit('addTask', column)"
+      <!-- Infinite-scroll sentinel + loading state -->
+      <div ref="sentinelEl" aria-hidden="true" class="h-px w-full" />
+      <div
+        v-if="loadingMore"
+        class="flex items-center justify-center gap-2 py-3 text-[11px] text-ink-muted"
       >
-        <Plus class="h-3.5 w-3.5 transition-transform group-hover/add:rotate-90 duration-300 ease-out-expo" />
-        <span>Add task</span>
-      </button>
-    </footer>
+        <Loader2 class="h-3.5 w-3.5 animate-spin" />
+        Loading more…
+      </div>
+    </div>
   </section>
 </template>
 

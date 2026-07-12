@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -24,6 +25,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { ReorderTaskDto } from './dto/reorder-task.dto';
+import { ListTasksDto } from './dto/list-tasks.dto';
 
 @ApiTags('Tasks')
 @ApiBearerAuth()
@@ -37,6 +39,18 @@ export class TaskController {
   @ApiResponse({ status: 201, description: 'Task created' })
   create(@Req() req: Request, @Body() dto: CreateTaskDto) {
     return this.taskService.create(this.userId(req), dto);
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: 'List tasks in a column (keyset paginated for infinite scroll)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page of tasks with { items, nextCursor, hasMore }',
+  })
+  list(@Req() req: Request, @Query() dto: ListTasksDto) {
+    return this.taskService.list(this.userId(req), dto);
   }
 
   @Get(':id')
