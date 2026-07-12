@@ -9,7 +9,9 @@ import { ActivitiesService } from '../activities/activities.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
+import { ListTasksDto } from './dto/list-tasks.dto';
 import { escalatePriority } from './priority-escalation';
+import { DEFAULT_TASK_PAGE_SIZE } from './task.constants';
 
 @Injectable()
 export class TaskService {
@@ -54,6 +56,35 @@ export class TaskService {
   async findOne(userId: string, taskId: string) {
     const task = await this.loadOwnedTask(userId, taskId);
     return task;
+  }
+
+  /**
+   * Keyset-paginated task list for a single column, ordered by position.
+   * Powers the frontend's infinite scroll: the client seeds the first page
+   * from the board detail, then requests subsequent pages here using the
+   * `nextCursor` (the last seen position) until `hasMore` is false.
+   */
+  async list(userId: string, dto: ListTasksDto) {
+    await this.loadOwnedColumn(userId, dto.columnId);
+
+    const limit = dto.limit ?? DEFAULT_TASK_PAGE_SIZE;
+
+    // Fetch one extra row to detect whether a further page exists without a
+    // second COUNT query.
+    const rows = await this.prisma.task.findMany({
+      where: {
+        columnId: dto.columnId,
+        ...(dto.cursor !== undefined ? { position: { gt: dto.cursor } } : {}),
+      },
+      orderBy: { position: 'asc' },
+      take: limit + 1,
+    });
+
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    const nextCursor = hasMore ? items[items.length - 1].position : null;
+
+    return { items, nextCursor, hasMore };
   }
 
   async update(userId: string, taskId: string, dto: UpdateTaskDto) {

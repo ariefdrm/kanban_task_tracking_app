@@ -121,7 +121,10 @@ model Task {
 
   activities Activity[]
 
-  @@index([columnId])
+  // Composite index powers keyset pagination: filter by column, order/seek by
+  // position. Also serves plain columnId lookups (leftmost-prefix), so a
+  // separate @@index([columnId]) is redundant.
+  @@index([columnId, position])
   @@index([dueDate])
   @@map("tasks")
 }

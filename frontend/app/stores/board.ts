@@ -1,10 +1,33 @@
 import { defineStore } from 'pinia'
-import type { Board, Column, ColumnType, Task, TaskPriority } from '~/types/api'
+import type {
+  Board,
+  Column,
+  ColumnType,
+  Task,
+  TaskPage,
+  TaskPriority,
+} from '~/types/api'
+
+// Tasks per page for infinite scroll — matches the backend default so the
+// first page embedded in the board detail lines up with subsequent fetches.
+const TASK_PAGE_SIZE = 10
+
+// Per-column pagination bookkeeping for infinite scroll.
+interface ColumnPaging {
+  // Keyset cursor = the last task position fetched via pagination. null before
+  // any page has advanced it.
+  cursor: number | null
+  hasMore: boolean
+  loading: boolean
+  total: number
+}
 
 interface BoardState {
   board: Board | null
   loading: boolean
   error: string | null
+  // Keyed by column id.
+  taskPaging: Record<string, ColumnPaging>
 }
 
 interface CreateTaskInput {
@@ -26,19 +49,37 @@ export const useBoardStore = defineStore('board', {
     board: null,
     loading: false,
     error: null,
+    taskPaging: {},
   }),
 
   getters: {
     columns: (s): Column[] => s.board?.columns ?? [],
+    // Real total across all columns (loaded + not-yet-loaded), from the paging
+    // totals. Falls back to the loaded count before paging is seeded.
     totalTasks: (s): number =>
       (s.board?.columns ?? []).reduce(
-        (acc, c) => acc + (c.tasks?.length ?? 0),
+        (acc, c) => acc + (s.taskPaging[c.id]?.total ?? c.tasks?.length ?? 0),
         0,
       ),
     findColumn:
       (s) =>
       (id: string): Column | null =>
         s.board?.columns?.find((c) => c.id === id) ?? null,
+    // Total task count for a column (loaded + remaining).
+    columnTotal:
+      (s) =>
+      (id: string): number =>
+        s.taskPaging[id]?.total ??
+        s.board?.columns?.find((c) => c.id === id)?.tasks?.length ??
+        0,
+    columnHasMore:
+      (s) =>
+      (id: string): boolean =>
+        s.taskPaging[id]?.hasMore ?? false,
+    columnLoadingMore:
+      (s) =>
+      (id: string): boolean =>
+        s.taskPaging[id]?.loading ?? false,
   },
 
   actions: {
@@ -49,6 +90,7 @@ export const useBoardStore = defineStore('board', {
       try {
         const board = await api.get<Board>(`/boards/${id}`)
         this.board = board
+        this.seedPaging(board)
         return board
       } catch (err: unknown) {
         this.error = errorMessage(err, 'Could not load board')
@@ -58,10 +100,61 @@ export const useBoardStore = defineStore('board', {
       }
     },
 
+    // Initialise infinite-scroll bookkeeping from the first page embedded in
+    // the board detail. `column.tasks` holds the first page; `_count.tasks` is
+    // the true total.
+    seedPaging(board: Board) {
+      const paging: Record<string, ColumnPaging> = {}
+      for (const col of board.columns ?? []) {
+        const loaded = col.tasks ?? []
+        const total = col._count?.tasks ?? loaded.length
+        paging[col.id] = {
+          cursor: loaded.length ? loaded[loaded.length - 1]!.position : null,
+          hasMore: loaded.length < total,
+          loading: false,
+          total,
+        }
+      }
+      this.taskPaging = paging
+    },
+
+    // Fetch and append the next page of tasks for a column (infinite scroll).
+    async loadMoreTasks(columnId: string) {
+      const paging = this.taskPaging[columnId]
+      const col = this.board?.columns?.find((c) => c.id === columnId)
+      if (!paging || !col || paging.loading || !paging.hasMore) return
+
+      paging.loading = true
+      try {
+        const api = useApi()
+        const params = new URLSearchParams({
+          columnId,
+          limit: String(TASK_PAGE_SIZE),
+        })
+        if (paging.cursor !== null) params.set('cursor', String(paging.cursor))
+
+        const page = await api.get<TaskPage>(`/tasks?${params.toString()}`)
+
+        // Merge by id (a just-created task may already sit in the list) and
+        // keep the array ordered by position so gaps close correctly.
+        const seen = new Set((col.tasks ?? []).map((t) => t.id))
+        const merged = [...(col.tasks ?? [])]
+        for (const t of page.items) if (!seen.has(t.id)) merged.push(t)
+        merged.sort((a, b) => a.position - b.position)
+        col.tasks = merged
+
+        if (page.nextCursor !== null) paging.cursor = page.nextCursor
+        paging.hasMore = page.hasMore
+      } finally {
+        paging.loading = false
+      }
+    },
+
     clear() {
       this.board = null
       this.error = null
       this.loading = false
+      this.taskPaging = {}
     },
 
     async renameBoard(name: string) {
@@ -85,6 +178,11 @@ export const useBoardStore = defineStore('board', {
         if (!col.tasks) col.tasks = []
         col.tasks.push(task)
       }
+      // New task is appended at the end (highest position). Bump the total so
+      // the count badge and hasMore stay correct; the paging cursor is left
+      // untouched so any not-yet-loaded middle pages still fill in on scroll.
+      const paging = this.taskPaging[columnId]
+      if (paging) paging.total += 1
       return task
     },
 
@@ -108,6 +206,8 @@ export const useBoardStore = defineStore('board', {
         const idx = (col.tasks ?? []).findIndex((t) => t.id === taskId)
         if (idx >= 0 && col.tasks) {
           col.tasks.splice(idx, 1)
+          const paging = this.taskPaging[col.id]
+          if (paging) paging.total = Math.max(0, paging.total - 1)
           break
         }
       }
@@ -133,6 +233,12 @@ export const useBoardStore = defineStore('board', {
             targetColumnId,
             position: newIndex,
           })
+          // The task moved between columns (its DOM node was already spliced
+          // across by the drag). Keep the per-column totals in sync.
+          const from = this.taskPaging[sourceColumnId]
+          const to = this.taskPaging[targetColumnId]
+          if (from) from.total = Math.max(0, from.total - 1)
+          if (to) to.total += 1
         }
       } catch (err) {
         if (this.board) await this.fetch(this.board.id).catch(() => {})
@@ -160,6 +266,12 @@ export const useBoardStore = defineStore('board', {
       })
       if (!this.board.columns) this.board.columns = []
       this.board.columns.push({ ...created, tasks: [] })
+      this.taskPaging[created.id] = {
+        cursor: null,
+        hasMore: false,
+        loading: false,
+        total: 0,
+      }
       return created
     },
 

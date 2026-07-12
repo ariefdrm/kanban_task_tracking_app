@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ColumnType } from '../generated/prisma/enums';
 import { CreateBoardDto } from './dto/create-board.dto';
 import { UpdateBoardDto } from './dto/update-board.dto';
+import { DEFAULT_TASK_PAGE_SIZE } from '../task/task.constants';
 
 const DEFAULT_COLUMNS: { name: string; type: ColumnType; position: number }[] =
   [
@@ -38,12 +39,18 @@ export class BoardsService {
   }
 
   async findOneForUser(userId: string, boardId: string) {
+    // Embed only the FIRST page of tasks per column plus a total count, so a
+    // board with many tasks stays cheap to load. The frontend seeds its
+    // infinite scroll from these and fetches further pages via GET /tasks.
     const board = await this.prisma.board.findUnique({
       where: { id: boardId },
       include: {
         columns: {
           orderBy: { position: 'asc' },
-          include: { tasks: { orderBy: { position: 'asc' } } },
+          include: {
+            tasks: { orderBy: { position: 'asc' }, take: DEFAULT_TASK_PAGE_SIZE },
+            _count: { select: { tasks: true } },
+          },
         },
       },
     });
