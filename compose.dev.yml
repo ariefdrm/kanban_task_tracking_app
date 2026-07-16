@@ -11,9 +11,11 @@
 #   the host trigger hot reload inside the container.
 # • `:z` on bind mounts is the shared-SELinux label — Podman needs it on
 #   Fedora/RHEL hosts, Docker silently ignores it. Safe on both.
-# • `node_modules` is an anonymous volume so the container's Linux
-#   node_modules is never overwritten by the host's (which may be Windows
-#   or missing entirely).
+# • node_modules is intentionally NOT shadowed — the container installs it
+#   into the bind-mount at start-up (see entrypoint.dev.sh in each service),
+#   so the host sees a real Linux node_modules for IDE/LSP and no team
+#   member needs bun/node installed locally. First `up` is slower because
+#   of that install; subsequent runs skip it via an .install-marker file.
 # • No `container_name` here — lets you run this stack alongside the prod
 #   compose without name collisions.
 # • Postgres uses a SEPARATE named volume (postgres_dev_data) and DB name
@@ -32,7 +34,7 @@ services:
       # Exposed to host so you can attach DBeaver / psql / Prisma Studio.
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_dev_data:/var/lib/postgresql/data
+      - postgres_dev_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -52,7 +54,7 @@ services:
         condition: service_healthy
     ports:
       - "${BACKEND_PORT:-8000}:8000"
-      - "9229:9229"                 # node --inspect for debugger attach
+      - "9229:9229" # node --inspect for debugger attach
     environment:
       NODE_ENV: development
       PORT: 8000
@@ -68,12 +70,10 @@ services:
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "500"
     volumes:
+      # Pure bind mount — the container installs deps into ./backend/node_modules
+      # on the host, so team members share an identical Linux-built tree
+      # without needing bun installed locally. See backend/entrypoint.dev.sh.
       - ./backend:/app:z
-      # Anonymous volumes shadow the host dirs so the container keeps its
-      # own Linux-built node_modules and Prisma client.
-      - /app/node_modules
-      - /app/dist
-      - /app/src/generated
     networks:
       - kanban_dev_net
 
@@ -86,7 +86,7 @@ services:
       - backend
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
-      - "24678:24678"               # Vite HMR websocket
+      - "24678:24678" # Vite HMR websocket
     environment:
       NODE_ENV: development
       HOST: 0.0.0.0
@@ -97,10 +97,8 @@ services:
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "500"
     volumes:
+      # Pure bind mount — see backend service comment.
       - ./frontend:/app:z
-      - /app/node_modules
-      - /app/.nuxt
-      - /app/.output
     networks:
       - kanban_dev_net
 

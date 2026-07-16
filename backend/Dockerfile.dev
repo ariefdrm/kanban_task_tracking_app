@@ -1,35 +1,27 @@
 # ─── Dev image: NestJS + Prisma with hot reload ──────────────────────────────
-# Source code is bind-mounted from the host at runtime (see compose.dev.yml),
-# so this image only needs the runtime + a warm node_modules cache.
+# Design goal: the container is the single source of truth for the runtime
+# and installed dependencies. The host provides source only (bind-mounted).
+# `bun install` therefore runs at CONTAINER START, not at image build — that
+# way node_modules materializes inside the bind-mount and appears on the host
+# for the developer's editor / LSP, and every team member gets a Linux
+# node_modules regardless of what OS they cloned from.
 FROM oven/bun:1-alpine
 
 WORKDIR /app
 
-# System deps: openssl for Prisma engines, tini for clean signal handling
-# (so Ctrl-C from `docker compose up` actually stops the watcher).
+# openssl is needed by Prisma engines; tini reaps zombies and forwards
+# SIGTERM/SIGINT so Ctrl-C actually kills the watcher.
 RUN apk add --no-cache openssl tini
-
-# Prime node_modules inside the image so first `up` is fast. The compose file
-# mounts an anonymous volume over /app/node_modules to keep this cache from
-# being clobbered by the host bind-mount.
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
-
-# Prisma schema is needed at container start for `prisma generate` (the
-# generated client lives at src/generated/prisma — see prisma.config.ts).
-COPY prisma ./prisma
-COPY prisma.config.ts ./
 
 ENV NODE_ENV=development \
     PORT=8000 \
     CHOKIDAR_USEPOLLING=true \
     CHOKIDAR_INTERVAL=500
 
+# Entrypoint lives outside /app so the bind mount can never shadow it.
+COPY entrypoint.dev.sh /usr/local/bin/entrypoint.dev.sh
+RUN chmod +x /usr/local/bin/entrypoint.dev.sh
+
 EXPOSE 8000 9229
 
-# tini reaps zombies and forwards SIGTERM/SIGINT to bun.
-ENTRYPOINT ["/sbin/tini", "--"]
-
-# Regenerate the Prisma client against the currently mounted schema, apply
-# any pending migrations, then start NestJS in watch mode.
-CMD ["sh", "-c", "bunx prisma generate && bunx prisma migrate deploy && bun run start:dev"]
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/entrypoint.dev.sh"]
