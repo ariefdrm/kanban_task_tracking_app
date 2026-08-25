@@ -43,10 +43,22 @@ apt-get upgrade -y -qq
 apt-get install -y -qq ca-certificates curl gnupg lsb-release ufw nginx unattended-upgrades
 
 # ── 2. Swap ──────────────────────────────────────────────────────────────────
-if swapon --show | grep -q "$SWAP_FILE"; then
-  log "Swap already active — skipping"
+# Check the SIZE, not just the presence of the file: several VPS providers
+# (rumahweb among them) ship a small /swapfile already enabled, and a
+# presence-only test silently leaves you with 256MB on a 2GB box.
+swap_bytes="$(swapon --show=NAME,SIZE --bytes --noheadings 2>/dev/null \
+  | awk -v f="$SWAP_FILE" '$1 == f { print $2 }')"
+swap_mb=$(( ${swap_bytes:-0} / 1024 / 1024 ))
+
+if [ "$swap_mb" -ge "$SWAP_SIZE_MB" ]; then
+  log "Swap at ${SWAP_FILE} is already ${swap_mb}MB — skipping"
 else
-  log "Creating ${SWAP_SIZE_MB}MB swap at ${SWAP_FILE}"
+  if [ "$swap_mb" -gt 0 ]; then
+    log "Swap at ${SWAP_FILE} is only ${swap_mb}MB — growing to ${SWAP_SIZE_MB}MB"
+    swapoff "$SWAP_FILE"
+  else
+    log "Creating ${SWAP_SIZE_MB}MB swap at ${SWAP_FILE}"
+  fi
   # fallocate can produce a sparse file some kernels refuse to swap on; dd is slower but reliable.
   dd if=/dev/zero of="$SWAP_FILE" bs=1M count="$SWAP_SIZE_MB" status=none
   chmod 600 "$SWAP_FILE"
