@@ -41,6 +41,7 @@ VPS cuma `pull` + `up -d`.
 | --- | --- |
 | `.github/workflows/build-push.yml` | Build & push image backend + frontend ke GHCR tiap push ke `main` |
 | `compose.prod.yml` | Stack VPS — pull image dari GHCR, tanpa build, tanpa container nginx |
+| `backend/Dockerfile` target `migrate` | Image sekali-jalan berisi CLI Prisma; menjalankan `migrate deploy` lalu keluar |
 | `.env.vps` | Template env produksi → di-copy jadi `.env` di VPS |
 | `nginx/taskflow.conf` | Server block nginx **host** (`/etc/nginx/sites-available/`) |
 | `nginx/taskflow-upgrade-map.conf` | `map $connection_upgrade` → `/etc/nginx/conf.d/` |
@@ -67,10 +68,12 @@ Beberapa asumsi di draft awal berbeda dengan kondisi repo:
 2. **Backend listen di `:8000`, bukan `:3000`.** Di dalam container tetap 8000,
    dipublish ke host `127.0.0.1:3001`.
 
-3. **Migrasi Prisma sudah otomatis.** `backend/entrypoint.sh` menjalankan
-   `bunx prisma migrate deploy` sebelum start Nest. Jadi langkah manual
-   `docker compose exec backend npx prisma migrate deploy` **tidak diperlukan**
-   — cukup restart container backend.
+3. **Migrasi Prisma otomatis, lewat service `migrate`.** Compose menjalankan
+   container `migrate` sampai selesai (`service_completed_successfully`)
+   sebelum backend start, jadi langkah manual `docker compose exec backend ...`
+   **tidak diperlukan**. Dulu ini dijalankan dari `backend/entrypoint.sh`, tapi
+   itu memaksa CLI Prisma ikut masuk image runtime (+277MB) dan mengulang
+   migrasi setiap kali backend restart.
 
 4. **Frontend tetap butuh Node server, tidak bisa jadi static files.**
    `nuxt.config.ts` memakai `ssr: false` tapi dengan `routeRules: { '/': { ssr: true } }`,
@@ -202,8 +205,8 @@ bash scripts/vps-deploy.sh
 ```
 
 Script akan `pull` → `up -d` → tunggu health check backend → prune image lama
-→ smoke test `http://127.0.0.1/api/health`. Migrasi Prisma jalan sendiri saat
-container backend start.
+→ smoke test. Compose menjalankan service `migrate` sampai selesai lebih dulu,
+baru backend start.
 
 Buka `http://taskflow.ariefdarma.my.id` di browser (HTTPS menyusul di langkah 6).
 
@@ -223,6 +226,7 @@ bash scripts/vps-deploy.sh sha-a1b2c3d
 # Log
 docker compose -f compose.prod.yml logs -f backend
 docker compose -f compose.prod.yml logs -f frontend
+docker compose -f compose.prod.yml logs migrate     # hasil migrasi deploy terakhir
 
 # Status + pemakaian resource
 docker compose -f compose.prod.yml ps

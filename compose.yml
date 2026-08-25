@@ -24,6 +24,27 @@ services:
           cpus: "1"
           memory: 512M
 
+  # ── One-shot migrator ───────────────────────────────────────────────────────
+  # Applies pending migrations and exits; the backend waits for it to finish.
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: migrate
+    container_name: kanban_migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    networks:
+      - kanban_net
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
   # ── NestJS backend ──────────────────────────────────────────────────────────
   backend:
     build:
@@ -35,6 +56,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 8000

@@ -15,9 +15,10 @@
 #     internet, everything must go through host nginx on :80.
 #   • Log rotation caps are set on every service (40GB disk, no monitoring).
 #
-# DB migrations run automatically: backend/entrypoint.sh executes
-# `bunx prisma migrate deploy` before starting Nest, so a deploy that adds a
-# migration applies it on container start. No manual exec step needed.
+# DB migrations run automatically in the one-shot `migrate` service, which
+# compose runs to completion before starting the backend. They used to run from
+# the backend's own entrypoint, but that meant shipping the Prisma CLI in the
+# runtime image (+277MB) and re-running migrate on every backend restart.
 # ─────────────────────────────────────────────────────────────────────────────
 
 x-logging: &default-logging
@@ -52,6 +53,28 @@ services:
         limits:
           memory: 512M
 
+  # ── One-shot migrator ───────────────────────────────────────────────────────
+  # Runs `prisma migrate deploy` and exits. The backend waits for it to finish
+  # successfully, so a deploy that adds a migration applies it before any
+  # request can hit the new code. Separate image because the Prisma CLI pulls in
+  # Studio and its dev tooling — dead weight in a long-running API container.
+  migrate:
+    image: ${MIGRATE_IMAGE}:${IMAGE_TAG:-latest}
+    container_name: taskflow_migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    networks:
+      - taskflow_net
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
   # ── NestJS backend ──────────────────────────────────────────────────────────
   backend:
     image: ${BACKEND_IMAGE}:${IMAGE_TAG:-latest}
@@ -60,6 +83,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       # Loopback only — host nginx proxies /api/ here.
       - "127.0.0.1:${BACKEND_PORT:-3001}:8000"

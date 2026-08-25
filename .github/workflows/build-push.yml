@@ -2,13 +2,12 @@
 # Build & push production images to GitHub Container Registry (GHCR).
 #
 # The VPS (1 core / 2GB RAM) never builds anything — it only pulls the images
-# produced here. Both images are built from the repo's existing multi-stage
-# Dockerfiles (`target: production`, bun runtime for the backend, node for the
-# Nuxt SSR output).
+# produced here, all from the repo's multi-stage Dockerfiles.
 #
 # Images:
-#   ghcr.io/<owner>/<repo>-backend:{latest,sha-xxxxxxx}
-#   ghcr.io/<owner>/<repo>-frontend:{latest,sha-xxxxxxx}
+#   ghcr.io/<owner>/<repo>-backend:{latest,sha-xxxxxxx}    NestJS API (bun)
+#   ghcr.io/<owner>/<repo>-migrate:{latest,sha-xxxxxxx}    one-shot prisma migrate deploy
+#   ghcr.io/<owner>/<repo>-frontend:{latest,sha-xxxxxxx}   Nuxt SSR output (node)
 # ─────────────────────────────────────────────────────────────────────────────
 name: Build & Push Images
 
@@ -39,10 +38,18 @@ jobs:
         include:
           - service: backend
             context: ./backend
+            target: production
             # Backend needs no build args — all config is runtime env.
+            build_args: ""
+          - service: migrate
+            context: ./backend
+            # One-shot Prisma migrator: the CLI and its Studio/dev dependency
+            # tree live here instead of in the runtime image.
+            target: migrate
             build_args: ""
           - service: frontend
             context: ./frontend
+            target: production
             # Nuxt bakes NUXT_PUBLIC_API_BASE into the client bundle at build
             # time. "/api" keeps it same-origin, so the same image works for
             # the bare IP today and a real domain later — no rebuild needed.
@@ -82,7 +89,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.context }}/Dockerfile
-          target: production
+          target: ${{ matrix.target }}
           # VPS is x86_64 — single platform keeps CI fast and images small.
           platforms: linux/amd64
           push: true
