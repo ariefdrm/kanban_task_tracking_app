@@ -1,7 +1,8 @@
 # Deployment TaskFlow ke VPS
 
-Runbook deployment ke VPS rumahweb (1 vCPU / 2GB RAM / 40GB disk), akses via IP
-publik dulu (HTTP), domain + HTTPS menyusul.
+Runbook deployment ke VPS rumahweb (1 vCPU / 2GB RAM / 40GB disk).
+
+Domain: **taskflow.ariefdarma.my.id** (registrar rumahweb), TLS via Let's Encrypt.
 
 ---
 
@@ -75,12 +76,12 @@ Beberapa asumsi di draft awal berbeda dengan kondisi repo:
    `nuxt.config.ts` memakai `ssr: false` tapi dengan `routeRules: { '/': { ssr: true } }`,
    jadi route `/` masih di-render di server. Container frontend tetap wajib jalan.
 
-5. ⚠ **Google OAuth belum bisa jalan tanpa domain.** Google Cloud Console
-   menolak alamat IP mentah sebagai *authorized redirect URI* (hanya
-   `localhost` dan domain yang diterima). Selama masih akses via IP:
-   biarkan `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` kosong — login
-   email/password tetap berfungsi normal, hanya tombol "Sign in with Google"
-   yang error. Aktifkan setelah domain siap (lihat bagian *Domain + HTTPS*).
+5. **Google OAuth butuh domain + HTTPS.** Google menolak IP mentah dan skema
+   `http` sebagai *authorized redirect URI* (`localhost` satu-satunya
+   pengecualian). Karena domain sudah ada, ini sudah bukan penghalang — lihat
+   bagian *Domain + HTTPS*. Kalau `GOOGLE_CLIENT_ID`/`SECRET` dibiarkan
+   kosong, `AuthModule` melewati Google strategy dan cuma menulis warning di
+   log, jadi aplikasi tetap boot normal dengan login email/password saja.
 
 6. **Cookie auth tidak memakai flag `secure`** (`auth.controller.ts` hanya set
    `httpOnly` + `sameSite: 'lax'`), jadi sesi tetap jalan di HTTP. Setelah
@@ -172,8 +173,14 @@ openssl rand -hex 64   # → JWT_SECRET
 nano .env
 ```
 
-Yang wajib diisi: `POSTGRES_PASSWORD`, `JWT_SECRET`, dan ganti semua
-`<VPS_IP>` dengan IP publik VPS (di `CORS_ORIGIN` dan `FRONTEND_URL`).
+Yang wajib diisi: `POSTGRES_PASSWORD` dan `JWT_SECRET`. `CORS_ORIGIN`,
+`FRONTEND_URL`, dan `GOOGLE_CALLBACK_URL` sudah menunjuk ke
+`https://taskflow.ariefdarma.my.id`.
+
+Kalau sertifikat TLS belum terbit (langkah *Domain + HTTPS* di bawah), turunkan
+dulu `CORS_ORIGIN` dan `FRONTEND_URL` ke `http://taskflow.ariefdarma.my.id`, lalu naikkan
+ke `https://` setelah certbot selesai — kalau tidak, redirect setelah login akan
+mengarah ke origin yang belum melayani HTTPS.
 
 > `POSTGRES_PASSWORD` di-interpolasi ke dalam `DATABASE_URL`, jadi hindari
 > karakter `@ : / ? #` — pakai output `openssl rand -hex` apa adanya.
@@ -198,7 +205,7 @@ Script akan `pull` → `up -d` → tunggu health check backend → prune image l
 → smoke test `http://127.0.0.1/api/health`. Migrasi Prisma jalan sendiri saat
 container backend start.
 
-Buka `http://<VPS_IP>` di browser.
+Buka `http://taskflow.ariefdarma.my.id` di browser (HTTPS menyusul di langkah 6).
 
 ---
 
@@ -250,42 +257,116 @@ crontab -e
 
 ---
 
-## Domain + HTTPS (tahap berikutnya)
+## 6. Domain + HTTPS
 
-Setelah domain diarahkan (A record → IP VPS):
+### a. Arahkan DNS di rumahweb
+
+Login ke **Clientzone rumahweb → Domain → Manage Domain → DNS Management**.
+Kalau menu itu belum aktif, klik **Ubah Nameserver** dulu supaya domain memakai
+nameserver rumahweb (yang mengaktifkan DNS Management), lalu **Add New Record**.
+
+Cukup satu A record — ganti `<VPS_IP>` dengan IP publik VPS:
+
+| Type | Name / Host | Value | TTL |
+| --- | --- | --- | --- |
+| A | `taskflow` | `<VPS_IP>` | 3600 |
+
+Kolom *Name* diisi `taskflow` saja (bukan FQDN penuh) — rumahweb menambahkan
+`.ariefdarma.my.id` secara otomatis. Apex `ariefdarma.my.id` tidak perlu diubah dan
+boleh tetap menunjuk ke mana pun; aplikasi hanya melayani subdomain ini.
+
+Tunggu propagasi (biasanya 5–30 menit untuk `.my.id`), lalu verifikasi **dari
+laptop**, bukan dari VPS:
 
 ```bash
-# 1. Ganti server_name
-sudo sed -i 's/server_name _;/server_name app.domain-kamu.com;/' \
-  /etc/nginx/sites-available/taskflow
-sudo nginx -t && sudo systemctl reload nginx
-
-# 2. Terbitkan sertifikat (Certbot menulis ulang config-nya sendiri)
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d app.domain-kamu.com
+dig +short taskflow.ariefdarma.my.id
+# harus mengeluarkan IP VPS
 ```
 
-Lalu update `.env` di VPS:
+Jangan lanjut ke certbot sebelum perintah itu benar — kalau A record belum
+propagasi, ACME http-01 challenge gagal dan Let's Encrypt punya rate limit
+(5 kegagalan per jam per akun/hostname).
+
+### b. Pasang server block dengan nama domain
+
+`nginx/taskflow.conf` di repo sudah memakai
+`server_name taskflow.ariefdarma.my.id;`, jadi cukup:
+
+```bash
+cd ~/taskflow && git pull
+sudo cp nginx/taskflow.conf /etc/nginx/sites-available/taskflow
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Cek dulu bahwa HTTP polos sudah jalan lewat nama domain:
+
+```bash
+curl -I http://taskflow.ariefdarma.my.id
+```
+
+### c. Terbitkan sertifikat
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d taskflow.ariefdarma.my.id
+```
+
+Pilih opsi **redirect** saat ditanya, supaya HTTP otomatis dialihkan ke HTTPS.
+Certbot mengedit `/etc/nginx/sites-available/taskflow` **di tempat**: menambah
+server block `:443` dan blok redirect. File itu salinan, jadi `git pull`
+berikutnya tidak menimpanya — tapi jangan `cp nginx/taskflow.conf` ke sana lagi
+setelah ini, karena config TLS-nya akan hilang (kalau terlanjur, jalankan ulang
+certbot).
+
+Perpanjangan otomatis sudah dipasang certbot lewat systemd timer. Verifikasi:
+
+```bash
+systemctl list-timers | grep certbot
+sudo certbot renew --dry-run
+```
+
+### d. Naikkan aplikasi ke HTTPS
+
+Edit `~/taskflow/.env`:
 
 ```env
-CORS_ORIGIN=https://app.domain-kamu.com
-FRONTEND_URL=https://app.domain-kamu.com
-GOOGLE_CLIENT_ID=<isi>
-GOOGLE_CLIENT_SECRET=<isi>
-GOOGLE_CALLBACK_URL=https://app.domain-kamu.com/api/auth/google/callback
+CORS_ORIGIN=https://taskflow.ariefdarma.my.id
+FRONTEND_URL=https://taskflow.ariefdarma.my.id
 ```
-
-Daftarkan `https://app.domain-kamu.com/api/auth/google/callback` sebagai
-*Authorized redirect URI* di Google Cloud Console, lalu:
 
 ```bash
 docker compose -f compose.prod.yml up -d
 ```
 
-`NUXT_PUBLIC_API_BASE=/api` bersifat relatif same-origin, jadi image frontend
-**tidak perlu di-build ulang** saat pindah dari IP ke domain.
+Image frontend **tidak perlu di-build ulang** — `NUXT_PUBLIC_API_BASE=/api`
+bersifat relatif same-origin, jadi otomatis ikut ke HTTPS.
 
----
+### e. Aktifkan Google OAuth
+
+Di Google Cloud Console → **Credentials → OAuth client** kamu, tambahkan ke
+*Authorized redirect URIs*:
+
+```
+https://taskflow.ariefdarma.my.id/api/auth/google/callback
+```
+
+(URI `http://localhost:8000/auth/google/callback` untuk dev boleh tetap ada di
+client yang sama.) Lalu di `~/taskflow/.env`:
+
+```env
+GOOGLE_CLIENT_ID=<client id>
+GOOGLE_CLIENT_SECRET=<client secret>
+GOOGLE_CALLBACK_URL=https://taskflow.ariefdarma.my.id/api/auth/google/callback
+```
+
+```bash
+docker compose -f compose.prod.yml up -d backend
+docker compose -f compose.prod.yml logs backend | grep -i google
+```
+
+Kalau warning "Google OAuth ... is disabled" sudah tidak muncul, strategy-nya
+aktif. Google mencocokkan redirect URI **karakter per karakter** — beda
+trailing slash atau `www` saja sudah menghasilkan `redirect_uri_mismatch`.
 
 ## Troubleshooting
 

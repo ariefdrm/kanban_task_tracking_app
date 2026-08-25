@@ -27,9 +27,6 @@ fail() { printf '\033[1;31m[deploy]\033[0m %s\n' "$*" >&2; exit 1; }
 
 # `if`, not `&&` — a bare AND-list whose grep finds nothing exits non-zero and
 # would trip `set -e` on a perfectly valid .env.
-if grep -q '<VPS_IP>' "$ENV_FILE"; then
-  fail "$ENV_FILE still contains the <VPS_IP> placeholder — edit it first."
-fi
 if grep -q 'change_me' "$ENV_FILE"; then
   fail "$ENV_FILE still contains a change_me placeholder — set real secrets first."
 fi
@@ -69,11 +66,32 @@ docker image prune -f >/dev/null
 log "Stack status"
 compose ps
 
-log "Smoke test through host nginx"
-if curl -fsS --max-time 10 http://127.0.0.1/api/health; then
+# Read a value out of the env file without sourcing it (avoids executing
+# anything and avoids leaking every var into this shell).
+env_value() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- | tr -d "\"'"; }
+
+backend_port="$(env_value BACKEND_PORT)"; backend_port="${backend_port:-3001}"
+app_origin="$(env_value FRONTEND_URL)"; app_origin="${app_origin:-http://127.0.0.1}"
+# Strip scheme and any path to get the bare hostname for the Host header.
+app_host="${app_origin#*://}"; app_host="${app_host%%/*}"
+
+log "Smoke test: backend on loopback"
+if ! curl -fsS --max-time 10 "http://127.0.0.1:${backend_port}/health"; then
   printf '\n'
-  log "Deploy complete."
-else
-  printf '\n'
-  fail "nginx did not serve /api/health. Check: sudo nginx -t && sudo systemctl status nginx"
+  fail "Backend did not answer on 127.0.0.1:${backend_port}."
 fi
+printf '\n'
+
+log "Smoke test: through host nginx (Host: ${app_host})"
+# Once certbot is installed it answers :80 with a 301 to https, so a redirect
+# is a pass too — curl is not followed here because the cert is only valid for
+# the public name, which may not resolve back to the VPS from the VPS itself.
+code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+  -H "Host: ${app_host}" http://127.0.0.1/api/health || echo 000)"
+case "$code" in
+  200)     log "nginx OK (200)" ;;
+  301|302) log "nginx OK (${code} → https, certbot active)" ;;
+  *)       fail "nginx returned ${code} for /api/health. Check: sudo nginx -t && sudo systemctl status nginx" ;;
+esac
+
+log "Deploy complete."
