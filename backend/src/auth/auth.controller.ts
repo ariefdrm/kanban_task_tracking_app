@@ -26,7 +26,7 @@ import { RegisterDTO } from './dto/register.dto';
 import type { Request, Response } from 'express';
 import { RefreshDto } from './dto/refresh.dto';
 import { Cookie } from './decorator/cookie.decorator';
-import { googleOAuthConstants } from './contants';
+import { authCookieOptions, googleOAuthConstants } from './contants';
 
 const ACCESS_TOKEN_MAX_AGE = 15 * 60 * 1000;
 const REFRESH_TOKEN_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -127,13 +127,8 @@ export class AuthController {
   ) {
     const result = await this.authService.logout(refreshToken);
 
-    const cookieOptions = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      path: '/',
-    };
-    res.clearCookie('access_token', cookieOptions);
-    res.clearCookie('refresh_token', cookieOptions);
+    res.clearCookie('access_token', authCookieOptions);
+    res.clearCookie('refresh_token', authCookieOptions);
 
     return result;
   }
@@ -183,13 +178,11 @@ export class AuthController {
     tokens: { accessToken: string; refreshToken: string },
   ) {
     res.cookie('access_token', tokens.accessToken, {
-      httpOnly: true,
-      sameSite: 'lax',
+      ...authCookieOptions,
       maxAge: ACCESS_TOKEN_MAX_AGE,
     });
     res.cookie('refresh_token', tokens.refreshToken, {
-      httpOnly: true,
-      sameSite: 'lax',
+      ...authCookieOptions,
       maxAge: REFRESH_TOKEN_MAX_AGE,
     });
   }
