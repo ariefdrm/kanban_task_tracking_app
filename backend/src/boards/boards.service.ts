@@ -31,11 +31,21 @@ export class BoardsService {
     });
   }
 
-  findAllForUser(userId: string) {
-    return this.prisma.board.findMany({
+  async findAllForUser(userId: string) {
+    // Include a per-board task total so the boards list can show an accurate
+    // count. Tasks aren't a direct Board relation (Board → Column → Task), so
+    // count them per column via _count and sum, without shipping every task.
+    const boards = await this.prisma.board.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
+      include: {
+        columns: { select: { _count: { select: { tasks: true } } } },
+      },
     });
+    return boards.map(({ columns, ...board }) => ({
+      ...board,
+      taskCount: columns.reduce((sum, c) => sum + c._count.tasks, 0),
+    }));
   }
 
   async findOneForUser(userId: string, boardId: string) {

@@ -14,30 +14,28 @@ const emit = defineEmits<{
 }>()
 
 const taskCount = computed(() => {
+  // The boards list endpoint returns taskCount directly; fall back to summing
+  // embedded columns/tasks if it's ever absent.
+  if (typeof props.board.taskCount === 'number') return props.board.taskCount
   const columns = props.board.columns ?? []
   return columns.reduce((acc, col) => acc + (col.tasks?.length ?? 0), 0)
 })
 
 const taskLabel = computed(() => {
   const n = taskCount.value
-  if (!n) return 'No tasks yet'
+  if (n === 0) return 'No tasks yet'
   return `${n} task${n === 1 ? '' : 's'}`
 })
 </script>
 
 <template>
   <article
-    class="group relative flex flex-col rounded-card border border-border bg-surface hover:border-accent/50 hover:shadow-card transition-all dark:bg-surface-dark dark:border-border-dark"
-  >
-    <NuxtLink
-      :to="`/boards/${board.id}`"
-      class="flex flex-col gap-4 p-5 flex-1"
-      :aria-label="`Open board ${board.name}`"
-    >
+    class="group relative flex flex-col rounded-card border border-border bg-surface hover:border-accent/50 hover:shadow-card transition-all dark:bg-surface-dark dark:border-border-dark">
+    <NuxtLink :to="`/boards/${board.id}`" class="flex flex-col gap-4 p-5 flex-1"
+      :aria-label="`Open board ${board.name}`">
       <div class="flex items-start gap-3">
         <span
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-button bg-accent-soft text-accent dark:bg-accent-softDark"
-        >
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-button bg-accent-soft text-accent dark:bg-accent-softDark">
           <KanbanSquare class="h-5 w-5" />
         </span>
         <div class="min-w-0 flex-1">
@@ -59,34 +57,26 @@ const taskLabel = computed(() => {
     <div class="absolute top-3 right-3" @click.stop>
       <AppDropdown align="right" width="w-44">
         <template #trigger="{ toggle, open }">
-          <button
-            type="button"
+          <button type="button"
             class="p-1.5 rounded-button text-ink-muted hover:text-ink hover:bg-canvas dark:hover:bg-canvas-dark dark:hover:text-ink-dark transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100"
-            :class="{ 'opacity-100': open }"
-            aria-label="Board actions"
-            @click="toggle"
-          >
+            :class="{ 'opacity-100': open }" aria-label="Board actions" @click="toggle">
             <MoreHorizontal class="h-4 w-4" />
           </button>
         </template>
         <template #default>
           <ul class="py-1 text-sm">
             <li>
-              <button
-                type="button"
+              <button type="button"
                 class="flex w-full items-center gap-2 px-3 py-2 text-left text-ink hover:bg-canvas dark:text-ink-dark dark:hover:bg-canvas-dark"
-                @click="emit('edit', board)"
-              >
+                @click="emit('edit', board)">
                 <Pencil class="h-4 w-4" />
                 Rename
               </button>
             </li>
             <li>
-              <button
-                type="button"
+              <button type="button"
                 class="flex w-full items-center gap-2 px-3 py-2 text-left text-danger hover:bg-canvas dark:hover:bg-canvas-dark"
-                @click="emit('remove', board)"
-              >
+                @click="emit('remove', board)">
                 <Trash2 class="h-4 w-4" />
                 Delete
               </button>

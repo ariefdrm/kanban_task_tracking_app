@@ -18,7 +18,9 @@ const editing = ref<Board | null>(null)
 const deleting = ref<Board | null>(null)
 
 onMounted(() => {
-  boards.fetchAll().catch(() => {})
+  // Force a refresh so task counts reflect tasks added on the board detail
+  // page since this list was last loaded.
+  boards.fetchAll(true).catch(() => { })
 })
 
 const visibleBoards = computed(() => {
@@ -46,11 +48,8 @@ function onRemove(board: Board) {
 </script>
 
 <template>
-  <NuxtLayout
-    name="dashboard"
-    title="Boards"
-    description="Every board you've created, sorted by most recently touched."
-  >
+  <NuxtLayout name="dashboard" title="Boards"
+    description="Every board you've created, sorted by most recently touched.">
     <template #header-actions>
       <AppButton variant="primary" size="sm" @click="openCreate">
         <Plus class="h-4 w-4" />
@@ -62,12 +61,8 @@ function onRemove(board: Board) {
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="relative w-full sm:max-w-xs">
           <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
-          <input
-            v-model="search"
-            type="search"
-            placeholder="Search boards…"
-            class="block w-full h-10 pl-9 pr-3 rounded-input border border-border bg-surface text-ink text-sm placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent dark:bg-surface-dark dark:border-border-dark dark:text-ink-dark"
-          >
+          <input v-model="search" type="search" placeholder="Search boards…"
+            class="block w-full h-10 pl-9 pr-3 rounded-input border border-border bg-surface text-ink text-sm placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent dark:bg-surface-dark dark:border-border-dark dark:text-ink-dark">
         </div>
         <p v-if="boards.loaded" class="text-xs text-ink-muted">
           {{ visibleBoards.length }} of {{ boards.boards.length }} board{{ boards.boards.length === 1 ? '' : 's' }}
@@ -76,34 +71,17 @@ function onRemove(board: Board) {
 
       <p v-if="boards.error" class="text-sm text-danger">{{ boards.error }}</p>
 
-      <BoardGrid
-        :boards="visibleBoards"
-        :loading="boards.loading"
-        @edit="onEdit"
-        @remove="onRemove"
-        @create-board="openCreate"
-      />
+      <BoardGrid :boards="visibleBoards" :loading="boards.loading" @edit="onEdit" @remove="onRemove"
+        @create-board="openCreate" />
 
-      <div
-        v-if="boards.loaded && search && !visibleBoards.length && boards.boards.length"
-        class="text-center text-sm text-ink-muted"
-      >
+      <div v-if="boards.loaded && search && !visibleBoards.length && boards.boards.length"
+        class="text-center text-sm text-ink-muted">
         No boards match "{{ search }}".
       </div>
     </div>
 
     <CreateBoardModal :open="createOpen" @close="createOpen = false" @created="onCreated" />
-    <EditBoardModal
-      :open="!!editing"
-      :board="editing"
-      @close="editing = null"
-      @updated="editing = null"
-    />
-    <DeleteBoardDialog
-      :open="!!deleting"
-      :board="deleting"
-      @close="deleting = null"
-      @deleted="deleting = null"
-    />
+    <EditBoardModal :open="!!editing" :board="editing" @close="editing = null" @updated="editing = null" />
+    <DeleteBoardDialog :open="!!deleting" :board="deleting" @close="deleting = null" @deleted="deleting = null" />
   </NuxtLayout>
 </template>

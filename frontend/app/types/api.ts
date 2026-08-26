@@ -60,6 +60,8 @@ export interface Board {
   createdAt: string
   updatedAt: string
   columns?: Column[]
+  // Total tasks across all columns, returned by the boards list endpoint.
+  taskCount?: number
 }
 
 export interface Activity {
